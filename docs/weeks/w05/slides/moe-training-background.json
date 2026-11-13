@@ -1,0 +1,532 @@
+{
+ "title": "W05 DeepSeek-V2 Background — MoE 학습: 쏠림과 통신",
+ "subtitle": "이정민 · DeepSeek-V2 §2.2.2–§2.2.4 · §3.1.3 + DeepSeekMoE §3.3 + Switch §2.1–§2.2",
+ "shell_version": 2,
+ "budget_minutes": 10,
+ "compare_pair": "Switch Transformer ↔ DeepSeek-V2",
+ "scope_terms": [
+  "MoE",
+  "DeepSeekMoE",
+  "EP",
+  "인프라",
+  "계산 범위",
+  "device-limited routing",
+  "balance loss",
+  "token dropping",
+  "계산 단위"
+ ],
+ "out_of_scope_terms": [
+  "MLA",
+  "RoPE",
+  "GRPO",
+  "KV cache"
+ ],
+ "known_terms": [
+  "DeepSeek",
+  "FLOPs",
+  "TP",
+  "SFT",
+  "SFT-Code",
+  "DeepSeek-V2",
+  "DeepSeek-V3",
+  "DeepSeekMoE",
+  "FFN",
+  "GPU",
+  "GPUs",
+  "CUDA",
+  "NVLink",
+  "NVSwitch",
+  "InfiniBand",
+  "H800",
+  "ZeRO",
+  "ZeRO-1",
+  "Qwen",
+  "Qwen3",
+  "MMLU",
+  "GSM8k",
+  "GSM",
+  "PPL",
+  "CF",
+  "GShard",
+  "LBL",
+  "MoE-3.4A0.6B",
+  "HellaSwag",
+  "C-eval",
+  "MT",
+  "MLA",
+  "FlashAttention-2"
+ ],
+ "claims_file": "moe-training-background.claims.json",
+ "slides": [
+  {
+   "key": "moe-basic",
+   "kind": "intro",
+   "seconds": 40,
+   "term": "MoE",
+   "section": "1",
+   "section_label": "들어가며",
+   "layout": "wide",
+   "title": "MoE: FFN을 전문가 여러 개로 나누고, 라우터가 토큰마다 몇 개만 고른다",
+   "body": "<p>목적은 토큰당 계산량은 그대로 두고 파라미터만 늘리는 것입니다. <dfn>라우터</dfn>가 토큰마다 전문가 점수를 매겨 상위 k개(top-k)만 계산합니다.</p>",
+   "visual": "<div class=\"ba\" data-main><div class=\"ba-side ba-before\"><span class=\"ba-tag\">Dense: 모든 토큰이 FFN 전체를 계산</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 520 176\" role=\"img\" aria-label=\"Dense: 토큰 두 개가 모두 같은 큰 FFN 하나를 거친다. 파라미터 전부가 토큰마다 계산된다.\"><defs><marker id=\"w5-dn\" markerWidth=\"8\" markerHeight=\"8\" refX=\"6\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 Z\" fill=\"#5D6570\"/></marker></defs><rect x=\"8\" y=\"18\" width=\"110\" height=\"40\" rx=\"8\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.5\"/><text x=\"63\" y=\"45\" text-anchor=\"middle\" class=\"sv-label\">토큰 1</text><path d=\"M118 38 L232 62\" stroke=\"#5D6570\" stroke-width=\"1.8\" fill=\"none\" marker-end=\"url(#w5-dn)\"/><rect x=\"8\" y=\"118\" width=\"110\" height=\"40\" rx=\"8\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.5\"/><text x=\"63\" y=\"145\" text-anchor=\"middle\" class=\"sv-label\">토큰 2</text><path d=\"M118 138 L232 114\" stroke=\"#5D6570\" stroke-width=\"1.8\" fill=\"none\" marker-end=\"url(#w5-dn)\"/><rect x=\"236\" y=\"8\" width=\"276\" height=\"160\" rx=\"12\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.8\"/><text x=\"374\" y=\"82\" text-anchor=\"middle\" class=\"sv-label\">FFN 하나</text><text x=\"374\" y=\"112\" text-anchor=\"middle\" class=\"sv-note\">모든 토큰 · 전부 계산</text></svg></div><div class=\"ba-arrow\" aria-hidden=\"true\">→</div><div class=\"ba-side ba-after\"><span class=\"ba-tag\">MoE: 토큰마다 고른 전문가만 계산 (그림은 k = 1)</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 520 176\" role=\"img\" aria-label=\"MoE: 같은 크기의 FFN을 전문가 4개로 나눈다. 라우터가 토큰 1은 전문가 2로, 토큰 2는 전문가 4로 보낸다. 고르지 않은 전문가는 그 토큰에서 계산하지 않는다.\"><defs><marker id=\"w5-mb\" markerWidth=\"8\" markerHeight=\"8\" refX=\"6\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 Z\" fill=\"#5D6570\"/></marker></defs><rect x=\"8\" y=\"18\" width=\"110\" height=\"40\" rx=\"8\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.5\"/><text x=\"63\" y=\"45\" text-anchor=\"middle\" class=\"sv-label\">토큰 1</text><rect x=\"8\" y=\"118\" width=\"110\" height=\"40\" rx=\"8\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.5\"/><text x=\"63\" y=\"145\" text-anchor=\"middle\" class=\"sv-label\">토큰 2</text><rect x=\"160\" y=\"62\" width=\"110\" height=\"52\" rx=\"9\" fill=\"#FBF3DD\" stroke=\"#A65A2E\" stroke-width=\"1.6\"/><text x=\"215\" y=\"95\" text-anchor=\"middle\" class=\"sv-label\">라우터</text><path d=\"M118 38 L158 76\" stroke=\"#5D6570\" stroke-width=\"1.6\" fill=\"none\"/><path d=\"M118 138 L158 100\" stroke=\"#5D6570\" stroke-width=\"1.6\" fill=\"none\"/><rect x=\"352\" y=\"4\" width=\"160\" height=\"36\" rx=\"8\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.6\"/><text x=\"432\" y=\"29\" text-anchor=\"middle\" class=\"sv-label\">전문가 1</text><rect x=\"352\" y=\"47\" width=\"160\" height=\"36\" rx=\"8\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.6\"/><text x=\"432\" y=\"72\" text-anchor=\"middle\" class=\"sv-label\">전문가 2</text><rect x=\"352\" y=\"90\" width=\"160\" height=\"36\" rx=\"8\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.6\"/><text x=\"432\" y=\"115\" text-anchor=\"middle\" class=\"sv-label\">전문가 3</text><rect x=\"352\" y=\"133\" width=\"160\" height=\"36\" rx=\"8\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.6\"/><text x=\"432\" y=\"158\" text-anchor=\"middle\" class=\"sv-label\">전문가 4</text><path d=\"M270 80 L348 65\" stroke=\"#2E55A5\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#w5-mb)\"/><path d=\"M270 98 L348 150\" stroke=\"#2E55A5\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#w5-mb)\"/></svg></div></div><div class=\"table-wrap\"><table class=\"tbl w5m\"><thead><tr><th>구조</th><th>토큰마다 계산하는 전문가</th><th>토큰당 계산 / 전체</th></tr></thead><tbody><tr><td data-label=\"구조\">일반 MoE</td><td data-label=\"토큰마다 계산하는 전문가\">N개 중 top-k</td><td data-label=\"토큰당 계산 / 전체\">전문가를 늘려도 k개분</td></tr><tr><td data-label=\"구조\">DeepSeek-V2</td><td data-label=\"토큰마다 계산하는 전문가\">공유 전문가 2개 + 라우팅 전문가 6개(라우터가 160개 중 선택) = 8개 → [[@moe-ds]]</td><td data-label=\"토큰당 계산 / 전체\">21B / 236B (약 9%)</td></tr></tbody></table></div><p class=\"cond\"><span class=\"ev-chip\" data-ev=\"cite\">인용 원전</span> 일반 MoE 정의: Switch §2.1이 정리한 Shazeer et al. 2017 · <span class=\"ev-chip\" data-ev=\"illus\">설명용</span> 전문가 4개 · 토큰 경로는 지어낸 예 · <span class=\"ev-chip\" data-ev=\"calc\">계산</span> 21 ÷ 236 ≈ 0.089</p>",
+   "evidence": "\\[p_i(x) = \\frac{e^{h(x)_i}}{\\sum_{j}^{N} e^{h(x)_j}}, \\quad h(x) = W_r \\cdot x, \\qquad y = \\sum_{i \\in \\mathcal{T}} p_i(x)\\,E_i(x)\\]<p><span class=\"ev-chip\" data-ev=\"cite\">인용 원전</span> 라우터 \\(W_r\\)가 전문가 \\(N\\)개에 대한 점수를 softmax로 정규화하고(식 1), 상위 k개 집합 \\(\\mathcal{T}\\)의 전문가 출력을 게이트값 \\(p_i\\)로 가중합합니다(식 2). Switch의 표현으로는 예시당 FLOPs 고정, 파라미터만 늘리기입니다. V2의 식 (20)–(22)도 같은 구조에 공유 전문가 항을 더한 것입니다.</p><blockquote class=\"ev-quote\" lang=\"en\">“Shazeer et al. (2017) proposed a natural language Mixture-of-Experts (MoE) layer which takes as an input a token representation x and then routes this to the best determined top-k experts, selected from a set {E_i(x)} of N experts.”<cite>Switch §2.1 (p.5)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“we instead use a simplified strategy where we route to only a single expert.”<cite>Switch §2.1 (p.6)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“increase the parameter count while keeping the floating point operations (FLOPs) per example constant.”<cite>Switch §2 (p.4)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“It comprises 236B total parameters, of which 21B are activated for each token”<cite>DeepSeek-V2 초록 (p.1)</cite></blockquote><p class=\"subst\"><span class=\"ev-chip\" data-ev=\"calc\">계산</span> 21 ÷ 236 = 0.0890 → 토큰마다 전체 파라미터의 약 9%만 계산</p><figure class=\"crop\"><img src=\"figures/switch-21.png\" alt=\"Switch §2.1 Mixture of Expert Routing 본문과 식 (1)–(2)\" data-glyph-px=\"14\" data-display-width=\"560\"><figcaption>원문 · Switch §2.1 (p.5) / 발표자 표시 없음</figcaption></figure><figure class=\"crop\"><img src=\"figures/switch-fig2.png\" alt=\"Switch Figure 2: 토큰 두 개가 라우터를 거쳐 FFN 전문가 4개 중 하나로 간다\" data-glyph-px=\"12\" data-display-width=\"560\"><figcaption>원문 · Switch Figure 2 (p.5) / 발표자 표시 없음</figcaption></figure>",
+   "sources": [
+    {
+     "label": "Switch §2–§2.1 (p.4–6)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=5",
+     "detail": "MoE 층 · 식 (1)–(2) · k = 1"
+    },
+    {
+     "label": "DeepSeek-V2 초록 (p.1)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=1",
+     "detail": "236B 총 · 21B 활성"
+    }
+   ],
+   "ids": "배경 · MoE 기본",
+   "claims": [
+    "moe-def",
+    "moe-gate",
+    "sw-param-axis",
+    "v2-total-236",
+    "v2-active-21",
+    "v2-active-ratio"
+   ]
+  },
+  {
+   "key": "cover",
+   "kind": "intro",
+   "seconds": 30,
+   "section": "1",
+   "section_label": "들어가며",
+   "layout": "wide",
+   "title": "MoE 학습: 쏠림과 통신, V2는 네 가지 장치로 막는다",
+   "body": "<p><dfn>Switch Transformer</dfn>(Google, 2021)는 전문가 1개만(k = 1) 고르는 MoE이고, V2의 balance loss가 원전으로 인용합니다. 그래서 각 장치를 Switch와 나란히 봅니다.</p>",
+   "visual": "<style>.tbl.w5m{min-width:0!important;table-layout:auto}.tbl.w5m th,.tbl.w5m td{padding:7px 12px;font-size:16px}.tbl.w5m td.drop{color:var(--red);font-weight:650}.tbl.w5m td.keep{color:var(--green);font-weight:650}.w5-rule{margin:0;font-size:16px;line-height:1.5;color:var(--ink2)}.w5-tagrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.tbl.w5big td{padding:20px 16px;font-size:19px}.tbl.w5big th{padding:14px 16px}.w5-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.w5-card{border:1.5px solid #D5D9E0;border-radius:12px;padding:12px 16px 14px;background:#FFFFFF}.w5-card svg{display:block;width:100%;height:auto}.w5-card h4{margin:8px 0 2px;font-size:19px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.w5-card h4 b{font-size:22px;color:#2E55A5}.w5-card p{margin:2px 0 0;font-size:16px;line-height:1.45}.w5-card p.w5-sub{color:var(--ink2);font-size:15px}.w5-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px}.w5-two p{margin:0;font-size:16px;line-height:1.5}.w5-heatlab{display:grid;grid-template-columns:1fr 1fr;padding:0 9% 0 6%;font-size:15px;font-weight:650;text-align:center}.w5-heatlab span:last-child{color:#B3261E}.w5-split{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:start}.w5-tok{opacity:0;animation:w5fly 3.6s linear infinite}@keyframes w5fly{0%{transform:translate(0px,0px);opacity:0}8%{opacity:1}62%{transform:translate(var(--dx),var(--dy));opacity:1}80%,100%{transform:translate(var(--dx),var(--dy));opacity:0}}@media (prefers-reduced-motion:reduce){.w5-tok{animation:none;opacity:1;transform:translate(var(--dx),var(--dy))}}.w5-card h4.w5-plain{display:block}@media (max-width:760px){.w5-cards,.w5-two,.w5-split{grid-template-columns:1fr}}</style><p class=\"pair-line\"><b>비교 짝</b> Switch Transformer ↔ DeepSeek-V2 · <span class=\"ev-chip\" data-ev=\"cite\">인용 원전</span> Switch는 원전 · 방법 비교, 모델 · 실험 조건 다름</p><div class=\"table-wrap\" data-main><table class=\"tbl rowcards w5-map\"><thead><tr><th>문제</th><th>V2의 장치</th><th>장 · 요구</th></tr></thead><tbody><tr><td data-label=\"문제\">토큰이 여러 GPU로 흩어져 통신이 는다</td><td data-label=\"V2의 장치\">device-limited routing (M = 3)</td><td data-label=\"장 · 요구\">[[@dlr]] · 핵심 ②</td></tr><tr><td data-label=\"문제\">몇몇 전문가 · GPU로만 쏠린다</td><td data-label=\"V2의 장치\">balance loss 3종</td><td data-label=\"장 · 요구\">[[@switch-loss]] · [[@v2-loss]] · 핵심 ①</td></tr><tr><td data-label=\"문제\">그래도 남는 쏠림</td><td data-label=\"V2의 장치\">token dropping (capacity factor 1.0)</td><td data-label=\"장 · 요구\">[[@drop]] · 핵심 ②</td></tr><tr><td data-label=\"문제\">통신을 기다리는 시간</td><td data-label=\"V2의 장치\">공유 전문가 계산과 통신 겹치기</td><td data-label=\"장 · 요구\">[[@overlap]] · 핵심 ②</td></tr><tr><td data-label=\"문제\">균형을 어느 범위에서 재나</td><td data-label=\"V2의 장치\">한 시퀀스 단위</td><td data-label=\"장 · 요구\">[[@scope-unit]] · 토론</td></tr></tbody></table></div><p class=\"cap\">W06 DeepSeek-V3는 balance loss 대신 bias 조정(auxiliary-loss-free)을 쓴다</p>",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.2–§2.2.4 (p.9–11)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=9"
+    },
+    {
+     "label": "DeepSeek-V2 §3.1.3 (p.12–13)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    },
+    {
+     "label": "Switch §2.1–§2.2 (p.5–8)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=5",
+     "detail": "Fedus, Zoph & Shazeer · V2가 expert-level loss 원전으로 인용"
+    },
+    {
+     "label": "DeepSeek-V2 §2.2.3 (p.10)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=10",
+     "detail": "Fedus et al. 인용"
+    }
+   ],
+   "ids": "배정 · Background (MoE 학습)",
+   "claims": [
+    "dlr-m3",
+    "v2-cf1",
+    "sw-top1",
+    "v2-cites-switch"
+   ]
+  },
+  {
+   "key": "moe-ds",
+   "kind": "intro",
+   "seconds": 40,
+   "term": "DeepSeekMoE",
+   "section": "1",
+   "section_label": "들어가며",
+   "layout": "wide",
+   "title": "DeepSeekMoE: 전문가를 더 잘게 나누고, 모든 토큰이 거치는 공유 전문가를 따로 둔다",
+   "body": "<p>그림 (a)가 일반 MoE이고, (b)와 (c)가 DeepSeekMoE가 바꾼 두 가지입니다. V2에서 토큰 하나는 공유 전문가 2개와 라우터가 고른 전문가 6개, 모두 8개를 거칩니다 <span class=\"ev-chip\" data-ev=\"calc\">계산</span>.</p>",
+   "visual": "<figure class=\"crop\" data-main><img src=\"figures/dsmoe-fig2-c.png\" alt=\"DeepSeekMoE Figure 2: (a) 일반 top-2 라우팅, (b) 전문가를 2N개로 쪼개 K = 4, (c) 1번을 공유 전문가로 떼어 K = 3\" data-glyph-px=\"12\" data-display-width=\"800\" style=\"max-height:320px;width:auto;max-width:100%;margin:0 auto;display:block\"><figcaption>원문 · DeepSeekMoE Figure 2 (p.5) · 세 구조 모두 전문가 파라미터 · 계산량 같음 / 발표자 표시 없음</figcaption></figure><div class=\"w5-two\"><p><b>① 세분화 (a → b)</b> 전문가를 반으로 쪼개고 2개 대신 4개를 고릅니다. 계산량은 같고, 지식을 더 잘게 나눠 담습니다. V2는 160개 중 6개.</p><p><b>② 공유 전문가 (c, 초록)</b> 라우터와 상관없이 모든 토큰이 항상 지나갑니다. 계산량을 맞추려고 라우터가 고르는 수를 줄입니다(K 4 → 3). V2는 공유 2개.</p></div>",
+   "evidence": "\\[g_{i,t} = \\begin{cases} s_{i,t}, & s_{i,t} \\in \\mathrm{Topk}(\\{s_{j,t} \\mid 1 \\le j \\le N_r\\}, K_r) \\\\ 0, & \\text{otherwise} \\end{cases}\\]<p>식 (21): top-k는 라우팅 전문가 \\(N_r\\)개 안에서만 고릅니다. 공유 전문가 항 \\(\\sum_{i=1}^{N_s}\\mathrm{FFN}^{(s)}_i(u_t)\\)에는 게이트가 없습니다(식 20).</p><blockquote class=\"ev-quote\" lang=\"en\">“DeepSeekMoE has two key ideas: segmenting experts into finer granularity for higher expert specialization and more accurate knowledge acquisition, and isolating some shared experts for mitigating knowledge redundancy among routed experts.”<cite>DeepSeek-V2 §2.2.1 (p.9)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“if each token can be routed to more experts, diverse knowledge will gain the potential to be decomposed and learned in different experts respectively.”<cite>DeepSeekMoE §3.1 (p.5)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“Regardless of the router module, each token will be deterministically assigned to these shared experts. In order to maintain a constant computational cost, the number of activated experts among the other routed experts will be decreased by K_s, as depicted in Figure 2(c).”<cite>DeepSeekMoE §3.2 (p.6)</cite></blockquote><p class=\"subst\"><span class=\"ev-chip\" data-ev=\"calc\">계산</span> 2 + 6 = 8 (토큰마다 계산하는 전문가 수)</p><p>세분화 · 공유 전문가의 효과 실험은 DeepSeekMoE 논문에 있고, V2 논문은 'GShard보다 크게 낫다'고만 적습니다(§2.2.1).</p><figure class=\"crop\"><img src=\"figures/dsv2-221.png\" alt=\"DeepSeek-V2 §2.2.1 본문: DeepSeekMoE의 두 아이디어\" data-glyph-px=\"14\" data-display-width=\"560\"><figcaption>원문 · DeepSeek-V2 §2.2.1 (p.9) / 발표자 표시 없음</figcaption></figure><figure class=\"crop\"><img src=\"figures/dsmoe-fig2-c.png\" alt=\"DeepSeekMoE Figure 2: (a) 일반 top-2 라우팅, (b) 세분화로 K = 4, (c) 공유 전문가 1개 + K = 3\" data-glyph-px=\"12\" data-display-width=\"560\"><figcaption>원문 · DeepSeekMoE Figure 2 (p.5) / 발표자 표시 없음</figcaption></figure>",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.1 (p.9)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=9",
+     "detail": "두 아이디어 · 식 (20)–(21)"
+    },
+    {
+     "label": "DeepSeekMoE §3.1–§3.2 (p.5–6)",
+     "url": "https://arxiv.org/pdf/2401.06066v1#page=5",
+     "detail": "세분화 · 공유 전문가"
+    }
+   ],
+   "ids": "배경 · DeepSeekMoE",
+   "claims": [
+    "ds-two-ideas",
+    "ds-fine",
+    "ds-shared",
+    "ds-shared-k",
+    "ds-topk-routed-only",
+    "ds-per-token-8",
+    "moe-shared-2",
+    "moe-topk-6",
+    "moe-routed-160"
+   ]
+  },
+  {
+   "key": "moe-layer",
+   "kind": "mechanism",
+   "seconds": 25,
+   "term": "EP",
+   "section": "2",
+   "section_label": "통신",
+   "layout": "wide",
+   "title": "EP: 라우팅 전문가 160개를 GPU 8대에 고르게 나누면, 토큰의 통신량은 그 토큰이 거치는 GPU 수에 비례한다",
+   "body": "<p>라우터는 친화도 \\(s_{i,t}\\)로 top-6를 고르고, <dfn>EP</dfn>(expert parallelism)로 전문가를 GPU에 나눠 두어 토큰을 주고받는 통신이 생깁니다.</p>",
+   "visual": "<div class=\"diagram-scroll\" data-main><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1170 268\" role=\"img\" aria-label=\"토큰 u_t가 공유 전문가 2개와 라우터로 간다. 라우터는 라우팅 전문가 160개에 친화도를 매겨 상위 6개를 고른다. 라우팅 전문가 160개는 GPU 8대에 20개씩 나뉘어 있어, 고른 전문가가 있는 GPU로 토큰을 보내고 결과를 돌려받는다.\"><defs><marker id=\"w5-ml\" markerWidth=\"8\" markerHeight=\"8\" refX=\"6\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 Z\" fill=\"#5D6570\"/></marker></defs><rect x=\"10\" y=\"120\" width=\"120\" height=\"56\" rx=\"10\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.6\"/><text x=\"70\" y=\"155\" text-anchor=\"middle\" class=\"sv-label\">토큰 u_t</text><rect x=\"190\" y=\"10\" width=\"150\" height=\"56\" rx=\"10\" fill=\"#E8F2EC\" stroke=\"#2B7858\" stroke-width=\"1.6\"/><text x=\"265\" y=\"45\" text-anchor=\"middle\" class=\"sv-label\">공유 전문가 2</text><text x=\"265\" y=\"92\" text-anchor=\"middle\" class=\"sv-note\">모든 토큰이 거침</text><path d=\"M130 136 C160 136 160 38 186 38\" stroke=\"#5D6570\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#w5-ml)\"/><rect x=\"190\" y=\"170\" width=\"150\" height=\"56\" rx=\"10\" fill=\"#FBF3DD\" stroke=\"#A65A2E\" stroke-width=\"1.6\"/><text x=\"265\" y=\"205\" text-anchor=\"middle\" class=\"sv-label\">라우터</text><text x=\"265\" y=\"260\" text-anchor=\"middle\" class=\"sv-note\">160개 중 상위 6개</text><path d=\"M130 160 C160 160 160 198 186 198\" stroke=\"#5D6570\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#w5-ml)\"/><rect x=\"410\" y=\"120\" width=\"84\" height=\"110\" rx=\"9\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.6\"/><text x=\"452\" y=\"150\" text-anchor=\"middle\" class=\"sv-label\">GPU 0</text><text x=\"452\" y=\"182\" text-anchor=\"middle\" class=\"sv-note\">#1–20</text><rect x=\"504\" y=\"120\" width=\"84\" height=\"110\" rx=\"9\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.6\"/><text x=\"546\" y=\"150\" text-anchor=\"middle\" class=\"sv-label\">GPU 1</text><text x=\"546\" y=\"182\" text-anchor=\"middle\" class=\"sv-note\">#21–40</text><circle cx=\"534\" cy=\"208\" r=\"8\" fill=\"#2E55A5\"/><rect x=\"598\" y=\"120\" width=\"84\" height=\"110\" rx=\"9\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.6\"/><text x=\"640\" y=\"150\" text-anchor=\"middle\" class=\"sv-label\">GPU 2</text><text x=\"640\" y=\"182\" text-anchor=\"middle\" class=\"sv-note\">#41–60</text><rect x=\"692\" y=\"120\" width=\"84\" height=\"110\" rx=\"9\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.6\"/><text x=\"734\" y=\"150\" text-anchor=\"middle\" class=\"sv-label\">GPU 3</text><text x=\"734\" y=\"182\" text-anchor=\"middle\" class=\"sv-note\">#61–80</text><circle cx=\"722\" cy=\"208\" r=\"8\" fill=\"#2E55A5\"/><circle cx=\"746\" cy=\"208\" r=\"8\" fill=\"#2E55A5\"/><rect x=\"786\" y=\"120\" width=\"84\" height=\"110\" rx=\"9\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.6\"/><text x=\"828\" y=\"150\" text-anchor=\"middle\" class=\"sv-label\">GPU 4</text><text x=\"828\" y=\"182\" text-anchor=\"middle\" class=\"sv-note\">#81–100</text><circle cx=\"816\" cy=\"208\" r=\"8\" fill=\"#2E55A5\"/><rect x=\"880\" y=\"120\" width=\"84\" height=\"110\" rx=\"9\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.6\"/><text x=\"922\" y=\"150\" text-anchor=\"middle\" class=\"sv-label\">GPU 5</text><text x=\"922\" y=\"182\" text-anchor=\"middle\" class=\"sv-note\">#101–120</text><rect x=\"974\" y=\"120\" width=\"84\" height=\"110\" rx=\"9\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.6\"/><text x=\"1016\" y=\"150\" text-anchor=\"middle\" class=\"sv-label\">GPU 6</text><text x=\"1016\" y=\"182\" text-anchor=\"middle\" class=\"sv-note\">#121–140</text><circle cx=\"1004\" cy=\"208\" r=\"8\" fill=\"#2E55A5\"/><circle cx=\"1028\" cy=\"208\" r=\"8\" fill=\"#2E55A5\"/><rect x=\"1068\" y=\"120\" width=\"84\" height=\"110\" rx=\"9\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.6\"/><text x=\"1110\" y=\"150\" text-anchor=\"middle\" class=\"sv-label\">GPU 7</text><text x=\"1110\" y=\"182\" text-anchor=\"middle\" class=\"sv-note\">#141–160</text><path d=\"M340 198 H398\" stroke=\"#5D6570\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#w5-ml)\"/><path d=\"M410 98 V82 H1156 V98\" stroke=\"#959BA5\" stroke-width=\"1.6\" fill=\"none\"/><text x=\"783\" y=\"68\" text-anchor=\"middle\" class=\"sv-label\">라우팅 전문가 160 = GPU 8대 × 20개</text></svg></div><p class=\"cond\"><span class=\"ev-chip\" data-ev=\"calc\">계산</span> GPU당 20개 = 160 ÷ 8 · <span class=\"ev-chip\" data-ev=\"illus\">설명용</span> 파란 점 = 고른 6개, 위치는 지어낸 예</p><figure class=\"crop crop-thumb only-wide\" data-au=\"0\"><img src=\"figures/dsv2-fig2-moe.png\" alt=\"DeepSeek-V2 Figure 2의 DeepSeekMoE 부분 원본(눌러서 확대)\" width=\"107\" data-glyph-px=\"16\"></figure>",
+   "evidence": "\\[h'_t = u_t + \\sum_{i=1}^{N_s} \\mathrm{FFN}^{(s)}_i(u_t) + \\sum_{i=1}^{N_r} g_{i,t}\\,\\mathrm{FFN}^{(r)}_i(u_t)\\]<p>\\(N_s = 2\\) 공유 · \\(N_r = 160\\) 라우팅 · \\(g_{i,t}\\)는 상위 \\(K_r = 6\\)개에서만 \\(s_{i,t}\\), 나머지는 0 (식 20–22). \\(s_{i,t} = \\mathrm{Softmax}_i(u_t^{\\top} e_i)\\), \\(e_i\\)는 전문가 \\(i\\)의 중심 벡터.</p><p class=\"subst\"><span class=\"ev-chip\" data-ev=\"calc\">계산</span> 160 ÷ 8 = 20 (GPU 한 대에 놓이는 라우팅 전문가 수)</p><blockquote class=\"ev-quote\" lang=\"en\">“Each MoE layer consists of 2 shared experts and 160 routed experts, where the intermediate hidden dimension of each expert is 1536. Among the routed experts, 6 experts will be activated for each token.”<cite>DeepSeek-V2 §3.1.2 (p.12)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“for each layer, the routed experts will be uniformly deployed on 8 devices (D = 8)”<cite>DeepSeek-V2 §3.1.2 (p.12)</cite></blockquote><p>층 수 60, 첫 층을 뺀 모든 FFN이 MoE (§3.1.2). 화면 그림의 GPU 번호 · 고른 전문가 위치는 설명용입니다.</p><figure class=\"crop\"><img src=\"figures/dsv2-fig2-moe.png\" alt=\"DeepSeek-V2 Figure 2 중 DeepSeekMoE 부분: 공유 전문가 1…N_s, 라우팅 전문가 1…N_r, 라우터와 Top-K_r\" data-glyph-px=\"16\" data-display-width=\"560\"><figcaption>원문 · DeepSeek-V2 Figure 2 (p.5) · DeepSeekMoE 부분 / 생략: MLA · Transformer 블록 / 발표자 표시 없음</figcaption></figure>",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12",
+     "detail": "공유 2 · 라우팅 160 · 활성 6 · D = 8"
+    },
+    {
+     "label": "DeepSeek-V2 Figure 2 (p.5)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=5"
+    },
+    {
+     "label": "DeepSeek-V2 §2.2.1 식 (20)–(22) (p.9)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=9"
+    }
+   ],
+   "ids": "배정 · 배경 구조",
+   "claims": [
+    "moe-routed-160",
+    "moe-topk-6",
+    "ep-d8",
+    "ep-per-device",
+    "moe-first-dense",
+    "moe-eq20"
+   ]
+  },
+  {
+   "key": "dlr",
+   "kind": "mechanism",
+   "seconds": 55,
+   "term": "device-limited routing",
+   "section": "2",
+   "section_label": "통신",
+   "layout": "wide",
+   "title": "device-limited routing: GPU 3대를 먼저 고르고, 그 안에서 전문가 6개를 뽑는다",
+   "body": "<p>토큰 하나의 통신 빈도는 그 토큰의 전문가가 걸친 GPU 수에 비례합니다.</p>",
+   "visual": "<div class=\"ba\" data-main><div class=\"ba-side ba-before\"><div class=\"w5-tagrow\"><span class=\"ba-tag\">제한 없음: 160개에서 바로 top-6</span><span class=\"ev-chip\" data-ev=\"calc\">계산</span></div><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 200\" role=\"img\" aria-label=\"제한이 없을 때: 고른 전문가 6개가 GPU 0, 2, 3, 5, 6, 7에 하나씩 있어 토큰이 GPU 6대로 간다\"><defs><marker id=\"w5-d1\" markerWidth=\"8\" markerHeight=\"8\" refX=\"6\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 Z\" fill=\"#5D6570\"/></marker></defs><rect x=\"8\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.5\"/><text x=\"29\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G0</text><circle cx=\"29\" cy=\"52\" r=\"4.5\" fill=\"#2E55A5\"/><rect x=\"56\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.5\"/><text x=\"77\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G1</text><rect x=\"104\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.5\"/><text x=\"125\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G2</text><circle cx=\"125\" cy=\"52\" r=\"4.5\" fill=\"#2E55A5\"/><rect x=\"152\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.5\"/><text x=\"173\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G3</text><circle cx=\"173\" cy=\"52\" r=\"4.5\" fill=\"#2E55A5\"/><rect x=\"200\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.5\"/><text x=\"221\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G4</text><rect x=\"248\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.5\"/><text x=\"269\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G5</text><circle cx=\"269\" cy=\"52\" r=\"4.5\" fill=\"#2E55A5\"/><rect x=\"296\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.5\"/><text x=\"317\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G6</text><circle cx=\"317\" cy=\"52\" r=\"4.5\" fill=\"#2E55A5\"/><rect x=\"344\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.5\"/><text x=\"365\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G7</text><circle cx=\"365\" cy=\"52\" r=\"4.5\" fill=\"#2E55A5\"/><path d=\"M200 150 L29 90\" stroke=\"#5D6570\" stroke-width=\"1.6\" fill=\"none\" marker-end=\"url(#w5-d1)\"/><path d=\"M200 150 L125 90\" stroke=\"#5D6570\" stroke-width=\"1.6\" fill=\"none\" marker-end=\"url(#w5-d1)\"/><path d=\"M200 150 L173 90\" stroke=\"#5D6570\" stroke-width=\"1.6\" fill=\"none\" marker-end=\"url(#w5-d1)\"/><path d=\"M200 150 L269 90\" stroke=\"#5D6570\" stroke-width=\"1.6\" fill=\"none\" marker-end=\"url(#w5-d1)\"/><path d=\"M200 150 L317 90\" stroke=\"#5D6570\" stroke-width=\"1.6\" fill=\"none\" marker-end=\"url(#w5-d1)\"/><path d=\"M200 150 L365 90\" stroke=\"#5D6570\" stroke-width=\"1.6\" fill=\"none\" marker-end=\"url(#w5-d1)\"/><rect x=\"164\" y=\"150\" width=\"72\" height=\"38\" rx=\"8\" fill=\"#FBF3DD\" stroke=\"#A65A2E\" stroke-width=\"1.5\"/><text x=\"200\" y=\"176\" text-anchor=\"middle\" class=\"sv-label\">토큰</text><text x=\"252\" y=\"178\" class=\"sv-label\">→ GPU 6대</text></svg></div><div class=\"ba-arrow\" aria-hidden=\"true\">→</div><div class=\"ba-side ba-after\"><span class=\"ba-tag\">M = 3: ① GPU 3대 고르기 → ② 그 안 60개에서 top-6</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 200\" role=\"img\" aria-label=\"M이 3일 때: 친화도가 가장 높은 전문가를 가진 GPU 2, 5, 6만 고르고 그 안에서 6개를 뽑아 토큰이 GPU 3대로만 간다\"><defs><marker id=\"w5-d2\" markerWidth=\"8\" markerHeight=\"8\" refX=\"6\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 Z\" fill=\"#5D6570\"/></marker></defs><rect x=\"8\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.5\"/><text x=\"29\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G0</text><rect x=\"56\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.5\"/><text x=\"77\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G1</text><rect x=\"104\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.5\"/><text x=\"125\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G2</text><circle cx=\"125\" cy=\"52\" r=\"4.5\" fill=\"#2E55A5\"/><circle cx=\"125\" cy=\"63\" r=\"4.5\" fill=\"#2E55A5\"/><rect x=\"152\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.5\"/><text x=\"173\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G3</text><rect x=\"200\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.5\"/><text x=\"221\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G4</text><rect x=\"248\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.5\"/><text x=\"269\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G5</text><circle cx=\"269\" cy=\"52\" r=\"4.5\" fill=\"#2E55A5\"/><circle cx=\"269\" cy=\"63\" r=\"4.5\" fill=\"#2E55A5\"/><circle cx=\"269\" cy=\"74\" r=\"4.5\" fill=\"#2E55A5\"/><rect x=\"296\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.5\"/><text x=\"317\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G6</text><circle cx=\"317\" cy=\"52\" r=\"4.5\" fill=\"#2E55A5\"/><rect x=\"344\" y=\"14\" width=\"42\" height=\"72\" rx=\"7\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.5\"/><text x=\"365\" y=\"38\" text-anchor=\"middle\" class=\"sv-note\">G7</text><path d=\"M200 150 L125 90\" stroke=\"#5D6570\" stroke-width=\"1.6\" fill=\"none\" marker-end=\"url(#w5-d2)\"/><path d=\"M200 150 L269 90\" stroke=\"#5D6570\" stroke-width=\"1.6\" fill=\"none\" marker-end=\"url(#w5-d2)\"/><path d=\"M200 150 L317 90\" stroke=\"#5D6570\" stroke-width=\"1.6\" fill=\"none\" marker-end=\"url(#w5-d2)\"/><rect x=\"164\" y=\"150\" width=\"72\" height=\"38\" rx=\"8\" fill=\"#FBF3DD\" stroke=\"#A65A2E\" stroke-width=\"1.5\"/><text x=\"200\" y=\"176\" text-anchor=\"middle\" class=\"sv-label\">토큰</text><text x=\"252\" y=\"178\" class=\"sv-label\">→ GPU 3대</text></svg></div></div><p class=\"cond\"><span class=\"ev-chip\" data-ev=\"illus\">설명용</span> 전문가 위치는 지어낸 예 · 저자: M ≥ 3이면 무제한 top-K와 성능이 대략 같다(수치 <span class=\"ev-chip\" data-ev=\"nd\">미기술</span>)</p>",
+   "evidence": "<blockquote class=\"ev-quote\" lang=\"en\">“For each token, its MoE-related communication frequency is proportional to the number of devices covered by its target experts.”<cite>DeepSeek-V2 §2.2.2 (p.9)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“for each token, we first select M devices that have experts with the highest affinity scores in them. Then, we perform top-K selection among experts on these M devices. In practice, we find that when M ⩾ 3, the device-limited routing can achieve a good performance roughly aligned with the unrestricted top-K routing.”<cite>DeepSeek-V2 §2.2.2 (p.10)</cite></blockquote><p class=\"subst\"><span class=\"ev-chip\" data-ev=\"calc\">계산</span> 제한 없을 때 최대 GPU 수 = min(K_r, D) = min(6, 8) = 6 · M = 3이면 최대 3</p><p class=\"subst\"><span class=\"ev-chip\" data-ev=\"calc\">계산</span> 고른 GPU 3대 안의 후보 = 3 × 20 = 60개</p><p><span class=\"ev-chip\" data-ev=\"nd\">미기술</span> M ≥ 3 비교의 모델 크기 · 지표 · 수치는 원문에 없습니다. M = 3은 §3.1.2의 학습 설정입니다.</p><p>'GPU 순위'는 원문대로 'GPU 안에 있는 전문가의 가장 높은 친화도'로 매깁니다. 고른 3대 밖의 전문가는 친화도가 높아도 빠지고, 3대 안의 차순위 전문가가 대신 들어갑니다(화면의 G0 · G3 · G7 → G2 · G5).</p><figure class=\"crop\"><img src=\"figures/dsv2-222.png\" alt=\"DeepSeek-V2 §2.2.2 본문: M devices를 먼저 고르고 그 안에서 top-K, M ≥ 3이면 무제한과 비슷\" data-glyph-px=\"19\" data-display-width=\"560\"><figcaption>원문 · DeepSeek-V2 §2.2.2 (p.10) 첫 문단 / 발표자 표시 없음</figcaption></figure>",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.2 (p.9–10)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=10"
+    },
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12",
+     "detail": "M = 3"
+    }
+   ],
+   "src_visible": 1,
+   "ids": "요구 · 핵심 ②",
+   "claims": [
+    "ep-comm-prop",
+    "dlr-rule",
+    "dlr-m3",
+    "dlr-unrestricted-max",
+    "dlr-perf",
+    "dlr-perf-nd"
+   ]
+  },
+  {
+   "key": "switch-loss",
+   "kind": "mechanism",
+   "seconds": 55,
+   "term": "balance loss",
+   "section": "3",
+   "section_label": "쏠림",
+   "layout": "wide",
+   "title": "balance loss: 실제 선택 비율 f와 라우터 확률 P의 곱에 벌점을 준다 (Switch)",
+   "body": "<p><span class=\"ev-chip\" data-ev=\"cite\">인용 원전</span> \\(\\mathcal{L} = \\alpha \\cdot N \\sum_i f_i P_i\\) · f = 실제로 그 전문가를 고른 비율, P = 라우터 확률 평균. 벌점이 없으면 <dfn>routing collapse</dfn>: 몇몇 전문가만 뽑혀 나머지가 학습되지 않습니다.</p>",
+   "visual": "<div class=\"ba\" data-main><div class=\"ba-side ba-before\"><span class=\"ba-tag\">벌점 없음 · 쏠림: N · Σ f · P = 4</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 560 236\" role=\"img\" aria-label=\"벌점이 없을 때: 라우터가 토큰 8개를 모두 전문가 1로 보낸다. 전문가 1은 과부하, 전문가 2–4는 토큰을 받지 못해 학습되지 않는다.\"><defs><marker id=\"w5-clc\" markerWidth=\"8\" markerHeight=\"8\" refX=\"6\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 Z\" fill=\"#5D6570\"/></marker></defs><rect x=\"10\" y=\"94\" width=\"96\" height=\"48\" rx=\"9\" fill=\"#FBF3DD\" stroke=\"#A65A2E\" stroke-width=\"1.6\"/><text x=\"58\" y=\"124\" text-anchor=\"middle\" class=\"sv-label\">라우터</text><rect x=\"300\" y=\"8\" width=\"112\" height=\"46\" rx=\"8\" fill=\"#FBEFEE\" stroke=\"#B3261E\" stroke-width=\"1.6\"/><text x=\"356\" y=\"37\" text-anchor=\"middle\" class=\"sv-label\">전문가 1</text><rect x=\"420\" y=\"23\" width=\"72\" height=\"16\" rx=\"3\" fill=\"#B3261E\" opacity=\"0.85\"/><text x=\"496\" y=\"36\" class=\"sv-note\">과부하</text><path d=\"M106 118 L296 31\" stroke=\"#D5D9E0\" stroke-width=\"1.4\" fill=\"none\"/><rect x=\"300\" y=\"64\" width=\"112\" height=\"46\" rx=\"8\" fill=\"#F4F5F7\" stroke=\"#B9BEC6\" stroke-width=\"1.6\" stroke-dasharray=\"6 5\"/><text x=\"356\" y=\"93\" text-anchor=\"middle\" class=\"sv-label\">전문가 2</text><text x=\"424\" y=\"92\" class=\"sv-note\">학습 안 됨</text><path d=\"M106 118 L296 87\" stroke=\"#D5D9E0\" stroke-width=\"1.4\" fill=\"none\"/><rect x=\"300\" y=\"120\" width=\"112\" height=\"46\" rx=\"8\" fill=\"#F4F5F7\" stroke=\"#B9BEC6\" stroke-width=\"1.6\" stroke-dasharray=\"6 5\"/><text x=\"356\" y=\"149\" text-anchor=\"middle\" class=\"sv-label\">전문가 3</text><text x=\"424\" y=\"148\" class=\"sv-note\">학습 안 됨</text><path d=\"M106 118 L296 143\" stroke=\"#D5D9E0\" stroke-width=\"1.4\" fill=\"none\"/><rect x=\"300\" y=\"176\" width=\"112\" height=\"46\" rx=\"8\" fill=\"#F4F5F7\" stroke=\"#B9BEC6\" stroke-width=\"1.6\" stroke-dasharray=\"6 5\"/><text x=\"356\" y=\"205\" text-anchor=\"middle\" class=\"sv-label\">전문가 4</text><text x=\"424\" y=\"204\" class=\"sv-note\">학습 안 됨</text><path d=\"M106 118 L296 199\" stroke=\"#D5D9E0\" stroke-width=\"1.4\" fill=\"none\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:-87px;animation-delay:0.00s\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:-87px;animation-delay:0.45s\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:-87px;animation-delay:0.90s\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:-87px;animation-delay:1.35s\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:-87px;animation-delay:1.80s\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:-87px;animation-delay:2.25s\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:-87px;animation-delay:2.70s\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:-87px;animation-delay:3.15s\"/></svg></div><div class=\"ba-arrow\" aria-hidden=\"true\">→</div><div class=\"ba-side ba-after\"><span class=\"ba-tag\">f · P 벌점 · 고르게: N · Σ f · P = 1</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 560 236\" role=\"img\" aria-label=\"f·P 벌점을 줄 때: 라우터가 토큰 8개를 전문가 4개에 2개씩 고르게 보낸다.\"><defs><marker id=\"w5-clb\" markerWidth=\"8\" markerHeight=\"8\" refX=\"6\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 Z\" fill=\"#5D6570\"/></marker></defs><rect x=\"10\" y=\"94\" width=\"96\" height=\"48\" rx=\"9\" fill=\"#FBF3DD\" stroke=\"#A65A2E\" stroke-width=\"1.6\"/><text x=\"58\" y=\"124\" text-anchor=\"middle\" class=\"sv-label\">라우터</text><rect x=\"300\" y=\"8\" width=\"112\" height=\"46\" rx=\"8\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.6\"/><text x=\"356\" y=\"37\" text-anchor=\"middle\" class=\"sv-label\">전문가 1</text><rect x=\"420\" y=\"23\" width=\"18\" height=\"16\" rx=\"3\" fill=\"#2E55A5\" opacity=\"0.85\"/><text x=\"442\" y=\"36\" class=\"sv-note\">2개</text><path d=\"M106 118 L296 31\" stroke=\"#D5D9E0\" stroke-width=\"1.4\" fill=\"none\"/><rect x=\"300\" y=\"64\" width=\"112\" height=\"46\" rx=\"8\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.6\"/><text x=\"356\" y=\"93\" text-anchor=\"middle\" class=\"sv-label\">전문가 2</text><rect x=\"420\" y=\"79\" width=\"18\" height=\"16\" rx=\"3\" fill=\"#2E55A5\" opacity=\"0.85\"/><text x=\"442\" y=\"92\" class=\"sv-note\">2개</text><path d=\"M106 118 L296 87\" stroke=\"#D5D9E0\" stroke-width=\"1.4\" fill=\"none\"/><rect x=\"300\" y=\"120\" width=\"112\" height=\"46\" rx=\"8\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.6\"/><text x=\"356\" y=\"149\" text-anchor=\"middle\" class=\"sv-label\">전문가 3</text><rect x=\"420\" y=\"135\" width=\"18\" height=\"16\" rx=\"3\" fill=\"#2E55A5\" opacity=\"0.85\"/><text x=\"442\" y=\"148\" class=\"sv-note\">2개</text><path d=\"M106 118 L296 143\" stroke=\"#D5D9E0\" stroke-width=\"1.4\" fill=\"none\"/><rect x=\"300\" y=\"176\" width=\"112\" height=\"46\" rx=\"8\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.6\"/><text x=\"356\" y=\"205\" text-anchor=\"middle\" class=\"sv-label\">전문가 4</text><rect x=\"420\" y=\"191\" width=\"18\" height=\"16\" rx=\"3\" fill=\"#2E55A5\" opacity=\"0.85\"/><text x=\"442\" y=\"204\" class=\"sv-note\">2개</text><path d=\"M106 118 L296 199\" stroke=\"#D5D9E0\" stroke-width=\"1.4\" fill=\"none\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:-87px;animation-delay:0.00s\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:-31px;animation-delay:0.45s\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:25px;animation-delay:0.90s\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:81px;animation-delay:1.35s\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:-87px;animation-delay:1.80s\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:-31px;animation-delay:2.25s\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:25px;animation-delay:2.70s\"/><circle class=\"w5-tok\" cx=\"112\" cy=\"118\" r=\"7\" fill=\"#2E55A5\" style=\"--dx:178px;--dy:81px;animation-delay:3.15s\"/></svg></div></div><p class=\"cond\"><span class=\"ev-chip\" data-ev=\"illus\">설명용</span> 전문가 4개 · 토큰 8개 · 쏠리면 값이 4배라 이를 줄이도록 P가 학습된다 · f는 세기만 해서 미분 안 됨, 학습 신호는 P로</p>",
+   "evidence": "\\[f_i = \\frac{1}{T}\\sum_{x \\in \\mathcal{B}} \\mathbf{1}\\{\\arg\\max p(x) = i\\}, \\qquad P_i = \\frac{1}{T}\\sum_{x \\in \\mathcal{B}} p_i(x)\\]<p class=\"subst\"><span class=\"ev-chip\" data-ev=\"illus\">설명용</span> 고르게: 4 × (1/4 × 1/4) × 4 = 4 × 0.25 = 1 · 몰림: 4 × (1 × 1) = 4</p><blockquote class=\"ev-quote\" lang=\"en\">“The auxiliary loss of Equation 4 encourages uniform routing since it is minimized under a uniform distribution. The objective can also be differentiated as the P-vector is differentiable, but the f-vector is not.”<cite>Switch §2.2 (p.7–8)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“throughout this work we use an α = 10−2 which was sufficiently large to ensure load balancing while small enough to not to overwhelm the primary cross-entropy objective.”<cite>Switch §2.2 (p.8)</cite></blockquote><p><span class=\"ev-chip\" data-ev=\"cite\">인용 원전</span> α = 10⁻². 앞의 N은 전문가 수가 달라도 고른 상태의 값을 1로 맞추는 상수입니다(Σ f·P = 1/N). Switch는 top-1(전문가 1개) 라우팅입니다. V2는 expert-level loss의 원전으로 Fedus et al.(Switch)과 Lepikhin et al.(GShard)을 인용합니다(§2.2.3, p.10).</p><figure class=\"crop\"><img src=\"figures/switch-lbl.png\" alt=\"Switch §2.2 보조 loss 식 (4)–(6)과 설명\" data-glyph-px=\"18\" data-display-width=\"560\"><figcaption>원문 · Switch §2.2 식 (4)–(6) (p.7) / 발표자 표시 없음</figcaption></figure>",
+   "sources": [
+    {
+     "label": "Switch §2.2 식 (4)–(6) (p.7–8)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=7",
+     "detail": "Fedus, Zoph & Shazeer · α = 10⁻²"
+    },
+    {
+     "label": "DeepSeek-V2 §2.2.3 (p.10)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=10",
+     "detail": "routing collapse · Switch · GShard 인용"
+    }
+   ],
+   "src_visible": 1,
+   "ids": "요구 · 핵심 ①",
+   "claims": [
+    "collapse-def",
+    "sw-lbl",
+    "sw-f-nondiff",
+    "sw-uniform-1",
+    "sw-collapse-4",
+    "sw-alpha",
+    "v2-cites-switch"
+   ]
+  },
+  {
+   "key": "v2-loss",
+   "kind": "mechanism",
+   "seconds": 65,
+   "term": "balance loss",
+   "section": "3",
+   "section_label": "쏠림",
+   "layout": "wide",
+   "title": "balance loss 3종: 같은 f · P 벌점을 전문가 · GPU · 받는 통신 단위로 건다",
+   "body": "<p>전문가 균형을 너무 세게 걸면 성능이 떨어져 α₁은 작게 둡니다(DeepSeekMoE §3.3). 보내는 양은 M으로 GPU당 최대 MT개로 묶여도 받는 양은 안 묶입니다.</p>",
+   "visual": "<div class=\"w5-cards\" data-main><div class=\"w5-card\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 112\" role=\"img\" aria-label=\"전문가마다 뽑힌 횟수가 들쭉날쭉한 막대와 평균선\"><rect x=\"14\" y=\"26\" width=\"16\" height=\"70\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"37\" y=\"78\" width=\"16\" height=\"18\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"60\" y=\"44\" width=\"16\" height=\"52\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"83\" y=\"86\" width=\"16\" height=\"10\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"106\" y=\"12\" width=\"16\" height=\"84\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"129\" y=\"70\" width=\"16\" height=\"26\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"152\" y=\"56\" width=\"16\" height=\"40\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"175\" y=\"82\" width=\"16\" height=\"14\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"198\" y=\"36\" width=\"16\" height=\"60\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"221\" y=\"74\" width=\"16\" height=\"22\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"244\" y=\"62\" width=\"16\" height=\"34\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"267\" y=\"84\" width=\"16\" height=\"12\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.85\"/><path d=\"M8 59 H292\" stroke=\"#A65A2E\" stroke-width=\"2\" stroke-dasharray=\"6 5\"/><path d=\"M8 96 H292\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><text x=\"292\" y=\"52\" text-anchor=\"end\" class=\"sv-note\">평균</text><text x=\"150\" y=\"111\" text-anchor=\"middle\" class=\"sv-note\">전문가 1 … 160 · 뽑힌 횟수</text></svg><h4>Expert-level <b>α₁ 0.003</b></h4><p>전문가 160개가 뽑히는 횟수를 고르게</p><p class=\"w5-sub\">약하게: 전문화를 해치지 않게</p></div><div class=\"w5-card\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 112\" role=\"img\" aria-label=\"GPU 8대의 계산량이 서로 다른 모습과 평균선\"><rect x=\"10\" y=\"20\" width=\"30\" height=\"76\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><rect x=\"13\" y=\"24.6\" width=\"24\" height=\"68.4\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.8\"/><rect x=\"46\" y=\"20\" width=\"30\" height=\"76\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><rect x=\"49\" y=\"66.4\" width=\"24\" height=\"26.6\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.8\"/><rect x=\"82\" y=\"20\" width=\"30\" height=\"76\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><rect x=\"85\" y=\"47.4\" width=\"24\" height=\"45.6\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.8\"/><rect x=\"118\" y=\"20\" width=\"30\" height=\"76\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><rect x=\"121\" y=\"74\" width=\"24\" height=\"19\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.8\"/><rect x=\"154\" y=\"20\" width=\"30\" height=\"76\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><rect x=\"157\" y=\"32.2\" width=\"24\" height=\"60.8\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.8\"/><rect x=\"190\" y=\"20\" width=\"30\" height=\"76\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><rect x=\"193\" y=\"62.6\" width=\"24\" height=\"30.4\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.8\"/><rect x=\"226\" y=\"20\" width=\"30\" height=\"76\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><rect x=\"229\" y=\"51.2\" width=\"24\" height=\"41.8\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.8\"/><rect x=\"262\" y=\"20\" width=\"30\" height=\"76\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><rect x=\"265\" y=\"70.2\" width=\"24\" height=\"22.8\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.8\"/><path d=\"M6 54 H294\" stroke=\"#A65A2E\" stroke-width=\"2\" stroke-dasharray=\"6 5\"/><text x=\"150\" y=\"111\" text-anchor=\"middle\" class=\"sv-note\">GPU 0 … 7 · 계산량</text></svg><h4>Device-level <b>α₂ 0.05</b></h4><p>GPU 8대의 계산량을 고르게</p><p class=\"w5-sub\">세게: 실제 계산 병목</p></div><div class=\"w5-card\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 112\" role=\"img\" aria-label=\"여러 GPU가 한 GPU로 토큰을 보내 그 GPU가 받는 양이 몰리는 모습\"><defs><marker id=\"w5-ic\" markerWidth=\"8\" markerHeight=\"8\" refX=\"6\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 Z\" fill=\"#5D6570\"/></marker></defs><rect x=\"20\" y=\"14\" width=\"52\" height=\"30\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><text x=\"46\" y=\"34\" text-anchor=\"middle\" class=\"sv-note\">GPU</text><path d=\"M72 29 L208 43.4\" stroke=\"#A65A2E\" stroke-width=\"1.8\" fill=\"none\" marker-end=\"url(#w5-ic)\"/><rect x=\"20\" y=\"58\" width=\"52\" height=\"30\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><text x=\"46\" y=\"78\" text-anchor=\"middle\" class=\"sv-note\">GPU</text><path d=\"M72 73 L208 56.6\" stroke=\"#A65A2E\" stroke-width=\"1.8\" fill=\"none\" marker-end=\"url(#w5-ic)\"/><rect x=\"100\" y=\"14\" width=\"52\" height=\"30\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><text x=\"126\" y=\"34\" text-anchor=\"middle\" class=\"sv-note\">GPU</text><path d=\"M152 29 L208 43.4\" stroke=\"#A65A2E\" stroke-width=\"1.8\" fill=\"none\" marker-end=\"url(#w5-ic)\"/><rect x=\"100\" y=\"58\" width=\"52\" height=\"30\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><text x=\"126\" y=\"78\" text-anchor=\"middle\" class=\"sv-note\">GPU</text><path d=\"M152 73 L208 56.6\" stroke=\"#A65A2E\" stroke-width=\"1.8\" fill=\"none\" marker-end=\"url(#w5-ic)\"/><rect x=\"212\" y=\"26\" width=\"76\" height=\"50\" rx=\"7\" fill=\"#F6ECE5\" stroke=\"#A65A2E\" stroke-width=\"1.8\"/><text x=\"250\" y=\"56\" text-anchor=\"middle\" class=\"sv-label\">GPU i</text><text x=\"150\" y=\"111\" text-anchor=\"middle\" class=\"sv-note\">GPU i가 받는 토큰 수</text></svg><h4>Communication <b>α₃ 0.02</b></h4><p>GPU가 <b>받는</b> 토큰 수를 고르게</p><p class=\"w5-sub\">보내는 양은 이미 M으로 묶임</p></div></div><p class=\"cond\">T = 한 시퀀스의 토큰 수 · 세 loss 모두 한 시퀀스 안에서 f와 P를 센다 → [[@scope|토론]]</p>",
+   "evidence": "\\[\\mathcal{L}_{\\text{Exp}} = \\alpha_1 \\sum_{i=1}^{N_r} f_i P_i, \\quad f_i = \\frac{N_r}{K_r T}\\sum_{t=1}^{T} \\mathbf{1}(t \\to i), \\quad P_i = \\frac{1}{T}\\sum_{t=1}^{T} s_{i,t}\\]\\[\\mathcal{L}_{\\text{Dev}} = \\alpha_2 \\sum_{i=1}^{D} f'_i P'_i, \\quad f'_i = \\frac{1}{|\\mathcal{E}_i|}\\sum_{j \\in \\mathcal{E}_i} f_j, \\quad P'_i = \\sum_{j \\in \\mathcal{E}_i} P_j\\]\\[\\mathcal{L}_{\\text{Comm}} = \\alpha_3 \\sum_{i=1}^{D} f''_i P''_i, \\quad f''_i = \\frac{D}{M T}\\sum_{t=1}^{T} \\mathbf{1}(t \\to \\text{GPU } i), \\quad P''_i = \\sum_{j \\in \\mathcal{E}_i} P_j\\]<p>\\(\\mathcal{E}_i\\)는 GPU \\(i\\)에 놓인 라우팅 전문가 묶음(20개). 세 식 모두 \\(\\alpha \\sum f \\cdot P\\) 꼴입니다.</p><p class=\"subst\"><span class=\"ev-chip\" data-ev=\"calc\">계산</span> 정규화 \\(N_r / (K_r T)\\) 때문에 고르게 뽑히면 \\(f_i = 1\\): T = 4,096이면 전문가마다 6 × 4,096 ÷ 160 = 153.6번 → 160 ÷ (6 × 4,096) × 153.6 = 1 (<span class=\"ev-chip\" data-ev=\"illus\">설명용</span> T = 4,096은 최대 시퀀스 길이 4K를 넣은 값)</p><blockquote class=\"ev-quote\" lang=\"en\">“Although the device-limited routing mechanism guarantees that the sending communication of each device is bounded, if a certain device receives more tokens than other devices, the practical communication efficiency will also be affected.”<cite>DeepSeek-V2 §2.2.3 (p.10–11)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“each device transmits at most MT hidden states to other devices. Simultaneously, the communication balance loss is employed to encourage each device to receive around MT hidden states from other devices.”<cite>DeepSeek-V2 §2.2.3 (p.11)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“excessive constraints on load balance will compromise model performance. … we set a small expert-level balance factor to mitigate the risk of routing collapse, and meanwhile set a larger device-level balance factor to promote balanced computation across the devices.”<cite>DeepSeekMoE §3.3 (p.7)</cite></blockquote><p>V2 본문은 α 크기의 이유를 다시 적지 않고, 이 이유는 V2가 인용한 DeepSeekMoE(Dai et al., 2024)에 있습니다.</p><figure class=\"crop\"><img src=\"figures/dsv2-312.png\" alt=\"DeepSeek-V2 §3.1.2: D = 8, M = 3, α1 0.003, α2 0.05, α3 0.02, 평가 때 drop 없음\" data-glyph-px=\"19\" data-display-width=\"560\"><figcaption>원문 · DeepSeek-V2 §3.1.2 (p.12) 끝 문단 / 발표자 표시 없음</figcaption></figure><figure class=\"crop\"><img src=\"figures/dsv2-223-a.png\" alt=\"DeepSeek-V2 §2.2.3 식 (23)–(28): expert-level과 device-level balance loss\" data-glyph-px=\"19\" data-display-width=\"560\"><figcaption>원문 · DeepSeek-V2 §2.2.3 식 (23)–(28) (p.10) / 발표자 표시 없음</figcaption></figure><figure class=\"crop\"><img src=\"figures/dsv2-223-b.png\" alt=\"DeepSeek-V2 §2.2.3 식 (29)–(31): communication balance loss\" data-glyph-px=\"19\" data-display-width=\"560\"><figcaption>원문 · DeepSeek-V2 §2.2.3 식 (29)–(31) (p.11) / 발표자 표시 없음</figcaption></figure>",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.3 (p.10–11)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=10",
+     "detail": "식 (23)–(31)"
+    },
+    {
+     "label": "DeepSeekMoE §3.3 (p.7)",
+     "url": "https://arxiv.org/pdf/2401.06066v1#page=7",
+     "detail": "α₁ 작게 · α₂ 크게의 이유"
+    },
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12",
+     "detail": "α₁ 0.003 · α₂ 0.05 · α₃ 0.02"
+    }
+   ],
+   "ids": "요구 · 핵심 ①",
+   "claims": [
+    "v2-three-loss",
+    "v2-t-seq",
+    "v2-a1",
+    "v2-a2",
+    "v2-a3",
+    "v2-send-mt",
+    "v2-recv-why",
+    "dsmoe-a1-why",
+    "v2-norm-const"
+   ]
+  },
+  {
+   "key": "drop",
+   "kind": "mechanism",
+   "seconds": 65,
+   "term": "token dropping",
+   "section": "4",
+   "section_label": "용량",
+   "layout": "wide",
+   "title": "token dropping: Switch는 늦게 온 토큰을, V2는 친화도가 낮은 토큰을 버린다",
+   "body": "<p><dfn>capacity factor</dfn>: 균등 분배량에 곱하는 여유 배수(1.0 = 여유 없음). V2는 학습 시퀀스 약 10%를 보호해, 추론 때 drop을 꺼도 학습과 어긋나지 않게 합니다.</p>",
+   "visual": "<div class=\"ba\" data-main><div class=\"ba-side ba-before\"><div class=\"w5-tagrow\"><span class=\"ba-tag\">Switch · 전문가 칸 2 · 도착 순서</span><span class=\"ev-chip\" data-ev=\"cite\">인용 원전</span><span class=\"ev-chip\" data-ev=\"illus\">설명용</span></div><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 520 200\" role=\"img\" aria-label=\"Switch: 토큰이 1, 2, 3 순서로 도착한다. 전문가의 칸은 2개라 1번(p 0.55)과 2번(p 0.62)이 들어가고, 확률이 가장 높은 3번(p 0.91)은 늦게 와서 넘쳐 잔차로 통과한다.\"><defs><marker id=\"w5-ds\" markerWidth=\"8\" markerHeight=\"8\" refX=\"6\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 Z\" fill=\"#5D6570\"/></marker></defs><circle cx=\"40\" cy=\"30\" r=\"20\" fill=\"#FFFFFF\" stroke=\"#2E55A5\" stroke-width=\"2\"/><text x=\"40\" y=\"36\" text-anchor=\"middle\" class=\"sv-label\">1</text><text x=\"70\" y=\"36\" class=\"sv-note\">p 0.55</text><circle cx=\"40\" cy=\"86\" r=\"20\" fill=\"#FFFFFF\" stroke=\"#2E55A5\" stroke-width=\"2\"/><text x=\"40\" y=\"92\" text-anchor=\"middle\" class=\"sv-label\">2</text><text x=\"70\" y=\"92\" class=\"sv-note\">p 0.62</text><circle cx=\"40\" cy=\"142\" r=\"20\" fill=\"#FFFFFF\" stroke=\"#B3261E\" stroke-width=\"2\"/><text x=\"40\" y=\"148\" text-anchor=\"middle\" class=\"sv-label\">3</text><text x=\"70\" y=\"148\" class=\"sv-note\">p 0.91</text><text x=\"40\" y=\"196\" text-anchor=\"middle\" class=\"sv-note\">도착 순서</text><rect x=\"250\" y=\"12\" width=\"150\" height=\"120\" rx=\"10\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.8\"/><text x=\"325\" y=\"34\" text-anchor=\"middle\" class=\"sv-label\">전문가 · 칸 2</text><rect x=\"270\" y=\"46\" width=\"110\" height=\"32\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#2E55A5\" stroke-width=\"1.4\"/><text x=\"325\" y=\"68\" text-anchor=\"middle\" class=\"sv-label\">1번 계산</text><rect x=\"270\" y=\"86\" width=\"110\" height=\"32\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#2E55A5\" stroke-width=\"1.4\"/><text x=\"325\" y=\"108\" text-anchor=\"middle\" class=\"sv-label\">2번 계산</text><path d=\"M120 30 L266 62\" stroke=\"#2E55A5\" stroke-width=\"1.8\" fill=\"none\" marker-end=\"url(#w5-ds)\"/><path d=\"M120 86 L266 102\" stroke=\"#2E55A5\" stroke-width=\"1.8\" fill=\"none\" marker-end=\"url(#w5-ds)\"/><path d=\"M120 142 C220 160 360 170 470 160\" stroke=\"#B3261E\" stroke-width=\"2\" stroke-dasharray=\"7 5\" fill=\"none\" marker-end=\"url(#w5-ds)\"/><text x=\"300\" y=\"192\" text-anchor=\"middle\" class=\"sv-label\" fill=\"#B3261E\">3번 넘침 → 잔차로 통과</text></svg></div><div class=\"ba-arrow\" aria-hidden=\"true\">→</div><div class=\"ba-side ba-after\"><div class=\"w5-tagrow\"><span class=\"ba-tag\">V2 · GPU 예산 3 · 친화도 낮은 순 · 10% 보호</span><span class=\"ev-chip\" data-ev=\"illus\">설명용</span></div><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 520 200\" role=\"img\" aria-label=\"V2: GPU 예산은 3칸이다. 친화도 0.62, 0.33은 계산하고, 0.15는 가장 낮은 보통 토큰이라 버리며, 0.09는 보호 시퀀스라 계산한다.\"><defs><marker id=\"w5-dv\" markerWidth=\"8\" markerHeight=\"8\" refX=\"6\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 Z\" fill=\"#5D6570\"/></marker></defs><rect x=\"8\" y=\"14\" width=\"150\" height=\"34\" rx=\"17\" fill=\"#FFFFFF\" stroke=\"#2E55A5\" stroke-width=\"2\"/><text x=\"83\" y=\"37\" text-anchor=\"middle\" class=\"sv-label\">s 0.62 · 보통</text><rect x=\"8\" y=\"58\" width=\"150\" height=\"34\" rx=\"17\" fill=\"#FFFFFF\" stroke=\"#2E55A5\" stroke-width=\"2\"/><text x=\"83\" y=\"81\" text-anchor=\"middle\" class=\"sv-label\">s 0.33 · 보통</text><rect x=\"8\" y=\"102\" width=\"150\" height=\"34\" rx=\"17\" fill=\"#FFFFFF\" stroke=\"#B3261E\" stroke-width=\"2\" stroke-dasharray=\"5 4\"/><text x=\"83\" y=\"125\" text-anchor=\"middle\" class=\"sv-label\">s 0.15 · 보통</text><rect x=\"8\" y=\"146\" width=\"150\" height=\"34\" rx=\"17\" fill=\"#FFFFFF\" stroke=\"#2B7858\" stroke-width=\"2\"/><text x=\"83\" y=\"169\" text-anchor=\"middle\" class=\"sv-label\">s 0.09 · 보호</text><text x=\"83\" y=\"196\" text-anchor=\"middle\" class=\"sv-note\">친화도 높은 순</text><rect x=\"260\" y=\"12\" width=\"150\" height=\"160\" rx=\"10\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.8\"/><text x=\"335\" y=\"34\" text-anchor=\"middle\" class=\"sv-label\">GPU · 예산 3</text><rect x=\"280\" y=\"46\" width=\"110\" height=\"32\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#2E55A5\" stroke-width=\"1.4\"/><text x=\"335\" y=\"68\" text-anchor=\"middle\" class=\"sv-label\">0.62</text><rect x=\"280\" y=\"86\" width=\"110\" height=\"32\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#2E55A5\" stroke-width=\"1.4\"/><text x=\"335\" y=\"108\" text-anchor=\"middle\" class=\"sv-label\">0.33</text><rect x=\"280\" y=\"126\" width=\"110\" height=\"32\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#2E55A5\" stroke-width=\"1.4\"/><text x=\"335\" y=\"148\" text-anchor=\"middle\" class=\"sv-label\">0.09 보호</text><path d=\"M158 31 L276 62\" stroke=\"#2E55A5\" stroke-width=\"1.8\" fill=\"none\" marker-end=\"url(#w5-dv)\"/><path d=\"M158 75 L276 102\" stroke=\"#2E55A5\" stroke-width=\"1.8\" fill=\"none\" marker-end=\"url(#w5-dv)\"/><path d=\"M158 163 L276 142\" stroke=\"#2B7858\" stroke-width=\"1.8\" fill=\"none\" marker-end=\"url(#w5-dv)\"/><path d=\"M158 119 C200 200 380 196 500 186\" stroke=\"#B3261E\" stroke-width=\"2\" stroke-dasharray=\"7 5\" fill=\"none\" marker-end=\"url(#w5-dv)\"/><text x=\"516\" y=\"164\" text-anchor=\"end\" class=\"sv-label\" fill=\"#B3261E\">0.15 drop</text></svg></div></div><p class=\"cond\"><span class=\"ev-chip\" data-ev=\"interp\">해석</span> 버려진 토큰도 잔차 u_t와 공유 전문가 출력은 남는다(식 20, 원문은 직접 적지 않음) · 평가 때는 drop 없음</p><figure class=\"crop crop-thumb only-wide\" data-au=\"0\"><img src=\"figures/switch-fig3.png\" alt=\"Switch Figure 3 원본(눌러서 확대)\" width=\"151\" data-glyph-px=\"10\"></figure>",
+   "evidence": "\\[\\text{expert capacity} = \\frac{\\text{tokens per batch}}{\\text{number of experts}} \\times \\text{capacity factor}\\]<p class=\"subst\"><span class=\"ev-chip\" data-ev=\"est\">추정</span> Switch Fig. 3 (CF 1.0): 토큰 6 ÷ 전문가 3 × 1.0 = 전문가당 2칸 · CF 1.5면 3칸(그림에서 센 값)</p><figure class=\"crop\"><img src=\"figures/switch-fig3.png\" alt=\"Switch Figure 3: capacity factor 1.0과 1.5에서 전문가 칸과 넘친 토큰(빨간 점선)\" data-glyph-px=\"10\" data-display-width=\"560\"><figcaption>원문 · Switch Figure 3 (p.6) · 전체 / 발표자 표시 없음</figcaption></figure><blockquote class=\"ev-quote\" lang=\"en\">“If too many tokens are routed to an expert (referred to later as dropped tokens), computation is skipped and the token representation is passed directly to the next layer through the residual connection.”<cite>Switch §2.2 (p.7)</cite></blockquote><p><span class=\"ev-chip\" data-ev=\"cite\">인용 원전</span> Switch 라우터 의사코드는 토큰 순서대로 누적 위치를 매겨(<code>position_in_expert = cumsum(expert_mask)</code>) 용량보다 앞선 토큰만 남깁니다(Fig. 15, p.34). Switch 실험에서 버려진 토큰은 보통 1% 미만이었습니다(§2.2, p.7).</p><blockquote class=\"ev-quote\" lang=\"en\">“This approach first computes the average computational budget for each device, which means that the capacity factor for each device is equivalent to 1.0. Then, inspired by Riquelme et al. (2021), we drop tokens with the lowest affinity scores on each device until reaching the computational budget. In addition, we ensure that the tokens belonging to approximately 10% of the training sequences will never be dropped. In this way, we can flexibly decide whether to drop tokens during inference according to the efficiency requirements, and always ensure consistency between training and inference.”<cite>DeepSeek-V2 §2.2.4 (p.11)</cite></blockquote><p><span class=\"ev-chip\" data-ev=\"interp\">해석</span> 원문은 버려진 토큰이 어떻게 지나가는지 적지 않습니다. 식 (20) \\(h'_t = u_t + \\sum \\mathrm{FFN}^{(s)} + \\sum g \\, \\mathrm{FFN}^{(r)}\\)에서 라우팅 항만 빠진다고 읽으면 잔차와 공유 전문가 출력은 남습니다.</p><p><span class=\"ev-chip\" data-ev=\"illus\">설명용</span> 화면의 확률 · 친화도 · 칸 수는 지어낸 예입니다. 보호 시퀀스가 많아 예산을 넘는 경우의 처리는 <span class=\"ev-chip\" data-ev=\"nd\">미기술</span>입니다.</p><figure class=\"crop\"><img src=\"figures/dsv2-224.png\" alt=\"DeepSeek-V2 §2.2.4 Token-Dropping Strategy 본문\" data-glyph-px=\"19\" data-display-width=\"560\"><figcaption>원문 · DeepSeek-V2 §2.2.4 (p.11) / 발표자 표시 없음</figcaption></figure>",
+   "sources": [
+    {
+     "label": "Switch Figure 3 (p.6)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=6",
+     "detail": "capacity factor 1.0 · 1.5"
+    },
+    {
+     "label": "DeepSeek-V2 §2.2.4 (p.11)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=11"
+    },
+    {
+     "label": "Switch §2.2 식 (3) (p.7)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=7",
+     "detail": "expert capacity · 넘친 토큰은 잔차로"
+    },
+    {
+     "label": "Switch Fig. 15 (p.34)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=34",
+     "detail": "라우터 의사코드 · cumsum 순서"
+    },
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12",
+     "detail": "평가 때 drop 없음"
+    }
+   ],
+   "ids": "요구 · 핵심 ②",
+   "claims": [
+    "sw-capacity",
+    "sw-overflow-residual",
+    "sw-order",
+    "sw-fig3-slots",
+    "sw-drop-rate",
+    "v2-cf1",
+    "v2-drop-lowest",
+    "v2-keep10",
+    "v2-keep10-why",
+    "v2-eval-nodrop",
+    "v2-drop-residual",
+    "v2-riquelme"
+   ]
+  },
+  {
+   "key": "overlap",
+   "kind": "mechanism",
+   "seconds": 80,
+   "term": "인프라",
+   "section": "5",
+   "section_label": "인프라",
+   "layout": "wide",
+   "title": "인프라: 텐서 병렬 없이 학습하고, 공유 전문가 계산을 통신 시간에 숨긴다",
+   "body": "<p><dfn>텐서 병렬</dfn>(TP)은 한 층의 행렬을 여러 GPU에 쪼개는 방식이라 층마다 GPU끼리 결과를 합치는 통신이 듭니다. V2는 활성 파라미터가 적고 일부 연산을 재계산해 메모리를 아껴, TP 없이 학습해 통신을 줄였습니다.</p>",
+   "visual": "<div class=\"diagram-scroll\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1170 150\" role=\"img\" aria-label=\"V2의 학습 병렬화: 파이프라인 16-way, expert 병렬 8-way, ZeRO-1 데이터 병렬을 쓰고 텐서 병렬은 쓰지 않는다.\"><rect x=\"4\" y=\"4\" width=\"280\" height=\"142\" rx=\"12\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.8\"/><text x=\"144\" y=\"32\" text-anchor=\"middle\" class=\"sv-label\">파이프라인 16-way</text><text x=\"144\" y=\"134\" text-anchor=\"middle\" class=\"sv-note\">층을 16묶음으로 나눔</text><rect x=\"40\" y=\"52\" width=\"46\" height=\"58\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><rect x=\"46\" y=\"60\" width=\"34\" height=\"10\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"46\" y=\"76\" width=\"34\" height=\"10\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"46\" y=\"92\" width=\"34\" height=\"10\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"94\" y=\"52\" width=\"46\" height=\"58\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><rect x=\"100\" y=\"60\" width=\"34\" height=\"10\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"100\" y=\"76\" width=\"34\" height=\"10\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"100\" y=\"92\" width=\"34\" height=\"10\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"148\" y=\"52\" width=\"46\" height=\"58\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><rect x=\"154\" y=\"60\" width=\"34\" height=\"10\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"154\" y=\"76\" width=\"34\" height=\"10\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"154\" y=\"92\" width=\"34\" height=\"10\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"202\" y=\"52\" width=\"46\" height=\"58\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><rect x=\"208\" y=\"60\" width=\"34\" height=\"10\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"208\" y=\"76\" width=\"34\" height=\"10\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"208\" y=\"92\" width=\"34\" height=\"10\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"296\" y=\"4\" width=\"280\" height=\"142\" rx=\"12\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.8\"/><text x=\"436\" y=\"32\" text-anchor=\"middle\" class=\"sv-label\">Expert 병렬 8-way</text><text x=\"436\" y=\"134\" text-anchor=\"middle\" class=\"sv-note\">전문가를 GPU 8대에 나눔</text><rect x=\"326\" y=\"58\" width=\"22\" height=\"46\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><circle cx=\"337\" cy=\"81\" r=\"6\" fill=\"#2E55A5\"/><rect x=\"354\" y=\"58\" width=\"22\" height=\"46\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><circle cx=\"365\" cy=\"81\" r=\"6\" fill=\"#2E55A5\"/><rect x=\"382\" y=\"58\" width=\"22\" height=\"46\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><circle cx=\"393\" cy=\"81\" r=\"6\" fill=\"#2E55A5\"/><rect x=\"410\" y=\"58\" width=\"22\" height=\"46\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><circle cx=\"421\" cy=\"81\" r=\"6\" fill=\"#2E55A5\"/><rect x=\"438\" y=\"58\" width=\"22\" height=\"46\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><circle cx=\"449\" cy=\"81\" r=\"6\" fill=\"#2E55A5\"/><rect x=\"466\" y=\"58\" width=\"22\" height=\"46\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><circle cx=\"477\" cy=\"81\" r=\"6\" fill=\"#2E55A5\"/><rect x=\"494\" y=\"58\" width=\"22\" height=\"46\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><circle cx=\"505\" cy=\"81\" r=\"6\" fill=\"#2E55A5\"/><rect x=\"522\" y=\"58\" width=\"22\" height=\"46\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><circle cx=\"533\" cy=\"81\" r=\"6\" fill=\"#2E55A5\"/><rect x=\"588\" y=\"4\" width=\"280\" height=\"142\" rx=\"12\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.8\"/><text x=\"728\" y=\"32\" text-anchor=\"middle\" class=\"sv-label\">ZeRO-1 데이터 병렬</text><text x=\"728\" y=\"134\" text-anchor=\"middle\" class=\"sv-note\">데이터를 나누고 optimizer 상태도 나눔</text><rect x=\"624\" y=\"52\" width=\"46\" height=\"58\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><rect x=\"630\" y=\"60\" width=\"34\" height=\"26\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"630\" y=\"92\" width=\"8\" height=\"10\" rx=\"2\" fill=\"#2B7858\"/><rect x=\"678\" y=\"52\" width=\"46\" height=\"58\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><rect x=\"684\" y=\"60\" width=\"34\" height=\"26\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"684\" y=\"92\" width=\"16\" height=\"10\" rx=\"2\" fill=\"#2B7858\"/><rect x=\"732\" y=\"52\" width=\"46\" height=\"58\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><rect x=\"738\" y=\"60\" width=\"34\" height=\"26\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"738\" y=\"92\" width=\"24\" height=\"10\" rx=\"2\" fill=\"#2B7858\"/><rect x=\"786\" y=\"52\" width=\"46\" height=\"58\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><rect x=\"792\" y=\"60\" width=\"34\" height=\"26\" rx=\"2\" fill=\"#2E55A5\" opacity=\"0.7\"/><rect x=\"792\" y=\"92\" width=\"32\" height=\"10\" rx=\"2\" fill=\"#2B7858\"/><rect x=\"880\" y=\"4\" width=\"280\" height=\"142\" rx=\"12\" fill=\"#FBEFEE\" stroke=\"#B3261E\" stroke-width=\"1.8\" stroke-dasharray=\"7 5\"/><text x=\"1020\" y=\"32\" text-anchor=\"middle\" class=\"sv-label\">텐서 병렬 ✗</text><text x=\"1020\" y=\"134\" text-anchor=\"middle\" class=\"sv-note\">한 층의 행렬을 쪼개지 않음</text><rect x=\"950\" y=\"54\" width=\"140\" height=\"56\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.3\"/><path d=\"M1020 50 V114\" stroke=\"#959BA5\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><path d=\"M994 60 L1046 104 M1046 60 L994 104\" stroke=\"#B3261E\" stroke-width=\"3\"/></svg></div><div class=\"diagram-scroll\" data-main><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1170 214\" role=\"img\" aria-label=\"겹치지 않으면 all-to-all 보내기, 라우팅 전문가 계산, all-to-all 받기, 공유 전문가 계산이 차례로 이어진다. V2는 공유 전문가 계산을 all-to-all 보내기와 같은 시간에 돌려 마지막 공유 전문가 구간만큼 끝이 앞당겨진다. 막대 길이는 설명용.\"><text x=\"0\" y=\"36\" class=\"sv-label\">겹치지 않으면</text><rect x=\"170\" y=\"8\" width=\"230\" height=\"42\" rx=\"7\" fill=\"#F6ECE5\" stroke=\"#A65A2E\" stroke-width=\"1.6\"/><text x=\"285\" y=\"36\" text-anchor=\"middle\" class=\"sv-label\">all-to-all 보내기</text><rect x=\"404\" y=\"8\" width=\"240\" height=\"42\" rx=\"7\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.6\"/><text x=\"524\" y=\"36\" text-anchor=\"middle\" class=\"sv-label\">라우팅 전문가 6개</text><rect x=\"648\" y=\"8\" width=\"230\" height=\"42\" rx=\"7\" fill=\"#F6ECE5\" stroke=\"#A65A2E\" stroke-width=\"1.6\"/><text x=\"763\" y=\"36\" text-anchor=\"middle\" class=\"sv-label\">all-to-all 받기</text><rect x=\"882\" y=\"8\" width=\"200\" height=\"42\" rx=\"7\" fill=\"#E8F2EC\" stroke=\"#2B7858\" stroke-width=\"1.6\"/><text x=\"982\" y=\"36\" text-anchor=\"middle\" class=\"sv-label\">공유 전문가 2</text><text x=\"0\" y=\"98\" class=\"sv-label\">V2: 겹치기</text><rect x=\"170\" y=\"70\" width=\"230\" height=\"42\" rx=\"7\" fill=\"#F6ECE5\" stroke=\"#A65A2E\" stroke-width=\"1.6\"/><text x=\"285\" y=\"98\" text-anchor=\"middle\" class=\"sv-label\">all-to-all 보내기</text><rect x=\"170\" y=\"116\" width=\"200\" height=\"38\" rx=\"7\" fill=\"#E8F2EC\" stroke=\"#2B7858\" stroke-width=\"1.6\"/><text x=\"270\" y=\"142\" text-anchor=\"middle\" class=\"sv-label\">공유 전문가 2</text><rect x=\"404\" y=\"70\" width=\"240\" height=\"42\" rx=\"7\" fill=\"#EEF2FA\" stroke=\"#2E55A5\" stroke-width=\"1.6\"/><text x=\"524\" y=\"98\" text-anchor=\"middle\" class=\"sv-label\">라우팅 전문가 6개</text><rect x=\"648\" y=\"70\" width=\"230\" height=\"42\" rx=\"7\" fill=\"#F6ECE5\" stroke=\"#A65A2E\" stroke-width=\"1.6\"/><text x=\"763\" y=\"98\" text-anchor=\"middle\" class=\"sv-label\">all-to-all 받기</text><rect x=\"882\" y=\"70\" width=\"200\" height=\"42\" rx=\"7\" fill=\"none\" stroke=\"#959BA5\" stroke-width=\"1.6\" stroke-dasharray=\"6 5\"/><text x=\"982\" y=\"98\" text-anchor=\"middle\" class=\"sv-note\">줄어든 시간</text><path d=\"M170 176 H1082\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><text x=\"170\" y=\"204\" class=\"sv-note\">시간 →</text><text x=\"1082\" y=\"204\" text-anchor=\"end\" class=\"sv-note\">한 MoE 층 · 막대 길이는 설명용</text></svg></div><p class=\"cond\"><span class=\"ev-chip\" data-ev=\"interp\">해석</span> TP의 층마다 통신은 일반 설명 · <dfn>all-to-all</dfn>: GPU끼리 토큰을 주고받는 통신 · <span class=\"ev-chip\" data-ev=\"interp\">해석</span> 공유 전문가는 라우팅 결과가 필요 없어 먼저 계산 가능 · 줄어든 시간 <span class=\"ev-chip\" data-ev=\"nd\">미기술</span></p>",
+   "evidence": "<blockquote class=\"ev-quote\" lang=\"en\">“It employs a 16-way zero-bubble pipeline parallelism (Qi et al., 2023), an 8-way expert parallelism (Lepikhin et al., 2021), and ZeRO-1 data parallelism (Rajbhandari et al., 2020). Given that DeepSeek-V2 has relatively few activated parameters, and a portion of the operators are recomputed to save activation memory, it can be trained without the necessity of tensor parallelism, thereby decreasing the communication overhead. Moreover, in order to further improve the training efficiency, we overlap the computation of shared experts with the expert parallel all-to-all communication.”<cite>DeepSeek-V2 §3.1.3 (p.12)</cite></blockquote><p><span class=\"ev-chip\" data-ev=\"interp\">해석</span> 원문은 '왜 공유 전문가인가'를 적지 않습니다. 공유 전문가는 라우터의 선택과 상관없이 토큰이 있는 GPU에서 바로 계산할 수 있는 항이라 (식 20의 \\(\\sum \\mathrm{FFN}^{(s)}\\)), 라우팅 전문가로 토큰을 보내는 동안 할 일이 됩니다. 공유 전문가를 GPU마다 어떻게 두는지도 원문에 없습니다.</p><p><span class=\"ev-chip\" data-ev=\"illus\">설명용</span> 막대 길이와 '받기' 구간과의 겹침 여부는 그림을 위한 가정입니다. <span class=\"ev-chip\" data-ev=\"nd\">미기술</span> 겹치기 전후 시간 · 처리량은 원문에 없습니다.</p><p>그 밖에: 통신 · 라우팅 · 전문가 간 fused linear 계산용 CUDA 커널을 직접 만들었고, MLA는 FlashAttention-2 개선판으로 최적화했습니다. H800 클러스터: 노드당 GPU 8개(NVLink · NVSwitch), 노드 사이는 InfiniBand (§3.1.3, p.12–13).</p><p>용어: 파이프라인 병렬 = 층을 GPU에 나눔 · 텐서 병렬 = 한 층의 행렬을 GPU에 나눔 · ZeRO-1 = 데이터 병렬에서 optimizer 상태를 나눠 저장.</p><figure class=\"crop\"><img src=\"figures/dsv2-313.png\" alt=\"DeepSeek-V2 §3.1.3 Infrastructures 본문\" data-glyph-px=\"19\" data-display-width=\"560\"><figcaption>원문 · DeepSeek-V2 §3.1.3 (p.12) / 생략: p.13 이어지는 두 문장 / 발표자 표시 없음</figcaption></figure>",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.3 (p.12–13)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "ids": "요구 · 핵심 ②",
+   "claims": [
+    "infra-par",
+    "infra-notp",
+    "tp-def",
+    "infra-overlap",
+    "overlap-why",
+    "overlap-gain-nd",
+    "infra-kernels",
+    "infra-hw"
+   ]
+  },
+  {
+   "key": "scope-unit",
+   "kind": "mechanism",
+   "seconds": 55,
+   "term": "계산 범위",
+   "section": "6",
+   "section_label": "비교",
+   "layout": "wide",
+   "title": "계산 범위: balance loss를 시퀀스(DeepSeek‑V2)로 재나, 배치 전체(Qwen3)로 재나",
+   "body": "<p><b>f</b> = 전문가마다 실제로 뽑힌 토큰의 비율(balance loss의 f, [[@switch-loss]]).<br><dfn>시퀀스</dfn>: 토큰이 이어진 글 하나(DeepSeek-V2 최대 4K) · <dfn>마이크로배치</dfn>: GPU 한 장의 묶음 · <dfn>글로벌 배치</dfn>: 모든 GPU를 합친 업데이트 한 번의 묶음</p>",
+   "visual": "<div class=\"ba\" data-main><div class=\"ba-side ba-before\"><div class=\"w5-tagrow\"><span class=\"ba-tag\">DeepSeek-V2 · 빨간 테두리(시퀀스 하나)마다 고르게</span><span class=\"ev-chip\" data-ev=\"illus\">설명용</span></div><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 560 222\" role=\"img\" aria-label=\"DeepSeek-V2 방식: 코드 · 수학 · 일반 글 · 대화 시퀀스 각각이 전문가 1–4를 똑같이 4분의 1씩 쓴다. 시퀀스마다 빨간 테두리 안에서 균형을 잰다. 배치 합계도 고르다.\"><text x=\"150\" y=\"16\" text-anchor=\"end\" class=\"sv-note\">전문가 →</text><text x=\"188\" y=\"16\" text-anchor=\"middle\" class=\"sv-label\" fill=\"#2E55A5\">E1</text><text x=\"242\" y=\"16\" text-anchor=\"middle\" class=\"sv-label\" fill=\"#2B7858\">E2</text><text x=\"296\" y=\"16\" text-anchor=\"middle\" class=\"sv-label\" fill=\"#C77D2E\">E3</text><text x=\"350\" y=\"16\" text-anchor=\"middle\" class=\"sv-label\" fill=\"#7A4FA3\">E4</text><rect x=\"8\" y=\"27\" width=\"130\" height=\"28\" rx=\"14\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><text x=\"73\" y=\"47\" text-anchor=\"middle\" class=\"sv-label\">코드 시퀀스</text><rect x=\"168\" y=\"45.4286\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"222\" y=\"45.4286\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.85\"/><rect x=\"276\" y=\"45.4286\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#C77D2E\" opacity=\"0.85\"/><rect x=\"330\" y=\"45.4286\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#7A4FA3\" opacity=\"0.85\"/><text x=\"398\" y=\"47\" class=\"sv-note\">고르게</text><rect x=\"156\" y=\"25\" width=\"226\" height=\"33\" rx=\"6\" fill=\"none\" stroke=\"#B3261E\" stroke-width=\"2.2\"/><rect x=\"8\" y=\"63\" width=\"130\" height=\"28\" rx=\"14\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><text x=\"73\" y=\"83\" text-anchor=\"middle\" class=\"sv-label\">수학 시퀀스</text><rect x=\"168\" y=\"81.4286\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"222\" y=\"81.4286\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.85\"/><rect x=\"276\" y=\"81.4286\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#C77D2E\" opacity=\"0.85\"/><rect x=\"330\" y=\"81.4286\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#7A4FA3\" opacity=\"0.85\"/><text x=\"398\" y=\"83\" class=\"sv-note\">고르게</text><rect x=\"156\" y=\"61\" width=\"226\" height=\"33\" rx=\"6\" fill=\"none\" stroke=\"#B3261E\" stroke-width=\"2.2\"/><rect x=\"8\" y=\"99\" width=\"130\" height=\"28\" rx=\"14\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><text x=\"73\" y=\"119\" text-anchor=\"middle\" class=\"sv-label\">일반 글 시퀀스</text><rect x=\"168\" y=\"117.429\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"222\" y=\"117.429\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.85\"/><rect x=\"276\" y=\"117.429\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#C77D2E\" opacity=\"0.85\"/><rect x=\"330\" y=\"117.429\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#7A4FA3\" opacity=\"0.85\"/><text x=\"398\" y=\"119\" class=\"sv-note\">고르게</text><rect x=\"156\" y=\"97\" width=\"226\" height=\"33\" rx=\"6\" fill=\"none\" stroke=\"#B3261E\" stroke-width=\"2.2\"/><rect x=\"8\" y=\"135\" width=\"130\" height=\"28\" rx=\"14\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><text x=\"73\" y=\"155\" text-anchor=\"middle\" class=\"sv-label\">대화 시퀀스</text><rect x=\"168\" y=\"153.429\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"222\" y=\"153.429\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.85\"/><rect x=\"276\" y=\"153.429\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#C77D2E\" opacity=\"0.85\"/><rect x=\"330\" y=\"153.429\" width=\"40\" height=\"8.57143\" rx=\"3\" fill=\"#7A4FA3\" opacity=\"0.85\"/><text x=\"398\" y=\"155\" class=\"sv-note\">고르게</text><rect x=\"156\" y=\"133\" width=\"226\" height=\"33\" rx=\"6\" fill=\"none\" stroke=\"#B3261E\" stroke-width=\"2.2\"/><path d=\"M8 172 H552\" stroke=\"#959BA5\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"73\" y=\"202\" text-anchor=\"middle\" class=\"sv-label\">배치 합계</text><rect x=\"168\" y=\"190\" width=\"40\" height=\"16\" rx=\"3\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"222\" y=\"190\" width=\"40\" height=\"16\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.85\"/><rect x=\"276\" y=\"190\" width=\"40\" height=\"16\" rx=\"3\" fill=\"#C77D2E\" opacity=\"0.85\"/><rect x=\"330\" y=\"190\" width=\"40\" height=\"16\" rx=\"3\" fill=\"#7A4FA3\" opacity=\"0.85\"/><text x=\"398\" y=\"202\" class=\"sv-note\">고르게</text></svg></div><div class=\"ba-arrow\" aria-hidden=\"true\">→</div><div class=\"ba-side ba-after\"><span class=\"ba-tag\">Qwen3 · 주황 테두리(글로벌 배치 합계)만 고르게</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 560 222\" role=\"img\" aria-label=\"Qwen3 방식: 코드 시퀀스는 전문가 1, 수학은 전문가 2, 일반 글은 전문가 3, 대화는 전문가 4로 몰린다. 균형은 주황 테두리, 배치 전체 합계에서만 재며 합계는 고르다.\"><text x=\"150\" y=\"16\" text-anchor=\"end\" class=\"sv-note\">전문가 →</text><text x=\"188\" y=\"16\" text-anchor=\"middle\" class=\"sv-label\" fill=\"#2E55A5\">E1</text><text x=\"242\" y=\"16\" text-anchor=\"middle\" class=\"sv-label\" fill=\"#2B7858\">E2</text><text x=\"296\" y=\"16\" text-anchor=\"middle\" class=\"sv-label\" fill=\"#C77D2E\">E3</text><text x=\"350\" y=\"16\" text-anchor=\"middle\" class=\"sv-label\" fill=\"#7A4FA3\">E4</text><rect x=\"8\" y=\"27\" width=\"130\" height=\"28\" rx=\"14\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><text x=\"73\" y=\"47\" text-anchor=\"middle\" class=\"sv-label\">코드 시퀀스</text><rect x=\"168\" y=\"30\" width=\"40\" height=\"24\" rx=\"3\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"222\" y=\"50.5714\" width=\"40\" height=\"3.42857\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.85\"/><rect x=\"276\" y=\"50.5714\" width=\"40\" height=\"3.42857\" rx=\"3\" fill=\"#C77D2E\" opacity=\"0.85\"/><rect x=\"330\" y=\"50.5714\" width=\"40\" height=\"3.42857\" rx=\"3\" fill=\"#7A4FA3\" opacity=\"0.85\"/><text x=\"398\" y=\"47\" class=\"sv-note\">몰려도 됨</text><rect x=\"8\" y=\"63\" width=\"130\" height=\"28\" rx=\"14\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><text x=\"73\" y=\"83\" text-anchor=\"middle\" class=\"sv-label\">수학 시퀀스</text><rect x=\"168\" y=\"86.5714\" width=\"40\" height=\"3.42857\" rx=\"3\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"222\" y=\"66\" width=\"40\" height=\"24\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.85\"/><rect x=\"276\" y=\"86.5714\" width=\"40\" height=\"3.42857\" rx=\"3\" fill=\"#C77D2E\" opacity=\"0.85\"/><rect x=\"330\" y=\"86.5714\" width=\"40\" height=\"3.42857\" rx=\"3\" fill=\"#7A4FA3\" opacity=\"0.85\"/><text x=\"398\" y=\"83\" class=\"sv-note\">몰려도 됨</text><rect x=\"8\" y=\"99\" width=\"130\" height=\"28\" rx=\"14\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><text x=\"73\" y=\"119\" text-anchor=\"middle\" class=\"sv-label\">일반 글 시퀀스</text><rect x=\"168\" y=\"122.571\" width=\"40\" height=\"3.42857\" rx=\"3\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"222\" y=\"122.571\" width=\"40\" height=\"3.42857\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.85\"/><rect x=\"276\" y=\"102\" width=\"40\" height=\"24\" rx=\"3\" fill=\"#C77D2E\" opacity=\"0.85\"/><rect x=\"330\" y=\"122.571\" width=\"40\" height=\"3.42857\" rx=\"3\" fill=\"#7A4FA3\" opacity=\"0.85\"/><text x=\"398\" y=\"119\" class=\"sv-note\">몰려도 됨</text><rect x=\"8\" y=\"135\" width=\"130\" height=\"28\" rx=\"14\" fill=\"#FFFFFF\" stroke=\"#959BA5\" stroke-width=\"1.4\"/><text x=\"73\" y=\"155\" text-anchor=\"middle\" class=\"sv-label\">대화 시퀀스</text><rect x=\"168\" y=\"158.571\" width=\"40\" height=\"3.42857\" rx=\"3\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"222\" y=\"158.571\" width=\"40\" height=\"3.42857\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.85\"/><rect x=\"276\" y=\"158.571\" width=\"40\" height=\"3.42857\" rx=\"3\" fill=\"#C77D2E\" opacity=\"0.85\"/><rect x=\"330\" y=\"138\" width=\"40\" height=\"24\" rx=\"3\" fill=\"#7A4FA3\" opacity=\"0.85\"/><text x=\"398\" y=\"155\" class=\"sv-note\">몰려도 됨</text><path d=\"M8 172 H552\" stroke=\"#959BA5\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"73\" y=\"202\" text-anchor=\"middle\" class=\"sv-label\">배치 합계</text><rect x=\"168\" y=\"190\" width=\"40\" height=\"16\" rx=\"3\" fill=\"#2E55A5\" opacity=\"0.85\"/><rect x=\"222\" y=\"190\" width=\"40\" height=\"16\" rx=\"3\" fill=\"#2B7858\" opacity=\"0.85\"/><rect x=\"276\" y=\"190\" width=\"40\" height=\"16\" rx=\"3\" fill=\"#C77D2E\" opacity=\"0.85\"/><rect x=\"330\" y=\"190\" width=\"40\" height=\"16\" rx=\"3\" fill=\"#7A4FA3\" opacity=\"0.85\"/><text x=\"398\" y=\"202\" class=\"sv-note\">고르게</text><rect x=\"156\" y=\"180\" width=\"226\" height=\"32\" rx=\"6\" fill=\"none\" stroke=\"#A65A2E\" stroke-width=\"2.6\"/></svg></div></div><div class=\"table-wrap\"><table class=\"tbl w5m\"><tbody><tr><td><b>결과</b></td><td><b>DeepSeek-V2 (한 시퀀스)</b>: 코드 시퀀스도 고르게 써야 해서 코드 전문가가 생길 수 없음</td><td><b>Qwen3 (global batch)</b>: 전문가마다 맡는 분야가 생김 → 전문화</td></tr><tr><td><b>배치 합계</b></td><td>고르다</td><td><b>똑같이 고르다</b></td></tr></tbody></table></div><p class=\"cond\"><span class=\"ev-chip\" data-ev=\"cite\">인용 원전</span> <a href=\"https://qwen.ai/blog?id=global-load-balance\" target=\"_blank\" rel=\"noopener\">Qwen 팀 블로그 ↗</a>의 주장 · 넓힐 때 대가: f 동기화는 거의 공짜, 마이크로배치 안 쏠림으로 느려질 수 있음(1.64 → 1.59초)</p>",
+   "evidence": "<blockquote class=\"ev-quote\" lang=\"en\">“most existing MoE training frameworks (e.g., Megatron-core), implement micro-batch level balance, which means the L_balance is calculated within every micro-batch and is then averaged on the global batch level.”<cite>Qwen 블로그 (2025-01-21)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“imagine one micro-batch only contains some code data; the aforementioned load-balancing loss still pushes the router to distribute these code tokens to all experts uniformly, potentially hurting the model performance and preventing expert specialization.”<cite>Qwen 블로그 (2025-01-21)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“Note that the expert selection frequency is just one expert-num-dimentional vector! It is almost free to synchronize them across micro-batches.”<cite>Qwen 블로그 (2025-01-21)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“Using global batch balance may result in a degradation in micro-batch balance, potentially affecting the computational efficiency of MoE. … adding local equalization improves the speed of the model (from 1.64 to 1.59 seconds per update step) while the effectiveness of the model is almost unaffected.”<cite>Qwen 블로그 (2025-01-21)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“We set the maximum sequence length to 4K”<cite>DeepSeek-V2 §3.1.2 (p.12)</cite></blockquote><p>블로그는 Qiu et al. 2025(arXiv 2501.11873) 논문의 Qwen 팀 해설입니다. 표의 DeepSeek-V2 · Qwen3 범위는 각 논문 원문(DeepSeek-V2 §2.2.3 T = 한 시퀀스의 토큰 수, Qwen3 §2 p.3)에서 가져왔습니다. 토큰은 단어 그 자체가 아니라 단어 조각(subword)입니다.</p><p><span class=\"ev-chip\" data-ev=\"illus\">설명용</span> 그림의 시퀀스 4개 · 전문가 4개 · 막대 비율(1/4씩, 몰릴 때 0.7)은 설명용입니다. V2의 실제 배치는 시퀀스 9,216개입니다(§3.1.2).</p>",
+   "sources": [
+    {
+     "label": "Qwen 블로그: Global-batch load balance (2025-01-21)",
+     "url": "https://qwen.ai/blog?id=global-load-balance",
+     "detail": "Qiu et al. 2025 해설"
+    },
+    {
+     "label": "DeepSeek-V2 §2.2.3 · §3.1.2 (p.10, 12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=10",
+     "detail": "T = 한 시퀀스 · 최대 4K"
+    },
+    {
+     "label": "Qwen3 §2 (p.3)",
+     "url": "https://arxiv.org/pdf/2505.09388v1#page=3",
+     "detail": "global-batch LBL"
+    }
+   ],
+   "ids": "요구 · 비교 · 토론",
+   "claims": [
+    "v2-t-seq",
+    "v2-seqlen-4k",
+    "q3-global",
+    "dm-claim",
+    "qb-sync-free",
+    "qb-micro-tradeoff"
+   ]
+  },
+  {
+   "key": "scope",
+   "kind": "result",
+   "seconds": 45,
+   "term": "계산 단위",
+   "section": "6",
+   "section_label": "비교",
+   "layout": "wide",
+   "title": "계산 단위: 균형을 넓은 범위에서 재면 성능과 전문화가 오른다는 후속 실험",
+   "body": "<p>V2는 한 시퀀스, Qwen3는 <dfn>global batch</dfn>(업데이트 한 번의 전체 묶음)로 f를 셉니다. <dfn>Balance BSZ</dfn> = 묶는 시퀀스 수.</p>",
+   "visual": "<div class=\"w5-split\"><figure class=\"crop\"><div class=\"w5-heatlab\"><span>micro-batch 균형 (≈ 시퀀스 단위)</span><span>global-batch 균형</span></div><img src=\"figures/demons-heat-code.png\" alt=\"Qiu et al. Figure 1(b) SFT-Code 행: 왼쪽 micro-batch 균형은 전문가 선택이 고르게 옅고, 오른쪽 global-batch 균형은 특정 전문가에 진한 칸이 몰린다\" data-glyph-px=\"11\" data-display-width=\"620\"><figcaption>원문 · Qiu et al. Fig. 1(b) (p.2) · SFT-Code 행 · 세로 층, 가로 전문가 · 진할수록 몰림</figcaption></figure><div class=\"claim-table\" data-main><div class=\"table-wrap\"><table class=\"tbl ct rowcards\"><thead><tr><th>범위</th><th class=\"numcol\">MMLU</th><th class=\"numcol\">GSM8k</th><th class=\"numcol\">Avg PPL ↓</th></tr></thead><tbody><tr class=\"ct-vs\"><td data-label=\"범위\">Balance BSZ 4</td><td class=\"numcol cl-vs\" data-label=\"MMLU\">41.63</td><td class=\"numcol cl-vs\" data-label=\"GSM8k\">13.57</td><td class=\"numcol cl-vs\" data-label=\"Avg PPL ↓\">8.167</td></tr><tr class=\"ct-focus\"><td data-label=\"범위\">Balance BSZ 512</td><td class=\"numcol cl-hi\" data-label=\"MMLU\">43.48</td><td class=\"numcol cl-hi\" data-label=\"GSM8k\">15.31</td><td class=\"numcol cl-hi\" data-label=\"Avg PPL ↓\">8.038</td></tr></tbody></table></div><p class=\"claim-legend\"><span><i class=\"cl-hi\"></i>본문이 강조한 우위</span><span><i class=\"cl-vs\"></i>비교 대상</span></p><div class=\"verdict\"><span class=\"vd-claim\">저자: “global-batch면 PPL · 벤치마크가 좋아지고 전문화가 생긴다”</span><span class=\"vd-res vd-ok\"><span class=\"ev-chip\" data-ev=\"calc\">계산</span> 표: PPL −0.129 (8.167 − 8.038) · MMLU +1.85 · GSM8k +1.74 · 일치</span></div><p class=\"cap\">원문 · Qiu et al. Table 1 (p.5) · 두 행 · 세 열 / 칠한 칸 = 발표자 표시</p></div></div><p class=\"cond\">DeepSeek-V2 실험 아님 · Qwen 팀 3.4B MoE(전문가 64 · top-4 + 공유 4) · dropless · V2가 인용하지 않은 2025년 연구 · 해설: <a href=\"https://qwen.ai/blog?id=global-load-balance\" target=\"_blank\" rel=\"noopener\">Qwen 팀 블로그: Global-batch load balance ↗</a></p>",
+   "evidence": "<blockquote class=\"ev-quote\" lang=\"en\">“the micro-batch LBL is almost at the sequence level, and the router is pushed to distribute the token evenly within each sequence. Under this strict constraint, even tokens from a domain-specific sequence (e.g., code) are uniformly routed to all experts, thereby inhibiting expert specialization.”<cite>Qiu et al. 2025 초록 (p.1)</cite></blockquote><blockquote class=\"ev-quote\" lang=\"en\">“Furthermore, we adopt the global-batch load balancing loss (Qiu et al., 2025) to encourage expert specialization.”<cite>Qwen3 §2 (p.3)</cite></blockquote><p class=\"subst\"><span class=\"ev-chip\" data-ev=\"calc\">계산</span> PPL 8.167 − 8.038 = 0.129 · MMLU 43.48 − 41.63 = 1.85 · GSM8k 15.31 − 13.57 = 1.74</p><p><span class=\"ev-chip\" data-ev=\"interp\">해석</span> 원문은 Balance BSZ를 'f를 셀 때 고려하는 토큰 수'라고 정의하지만, 표의 값(4 · 32 · 512)은 micro-batch 크기 4, GPU 8대 동기화 32처럼 시퀀스 수와 같습니다(§4.2). 4행은 LBL, 512행은 GPU 사이에서 f를 맞춘 LBL+sync입니다. Fig. 1(a)는 같은 비교를 8.168 · 8.039로 적어 표와 0.001 다릅니다.</p><figure class=\"crop\"><img src=\"figures/demons-fig1.png\" alt=\"Qiu et al. Figure 1: (a) micro-batch와 global-batch 균형의 PPL · 벤치마크, (b) 도메인별 전문가 선택 빈도 히트맵\" data-glyph-px=\"8\" data-display-width=\"560\"><figcaption>원문 · Qiu et al. 2025 Figure 1 (p.2) · 전체 / 발표자 표시 없음</figcaption></figure><p><b>DeepSeek 쪽 근거(W06 범위)</b>: DeepSeek-V3 §4.5.3은 시퀀스 단위 대 배치 단위를 직접 비교합니다. 1B MoE 검증 loss 2.258(시퀀스) · 2.253(배치), 3B MoE 2.085 · 2.080. 대가로 한 시퀀스 · 작은 배치 안의 쏠림, 추론 때 도메인 이동에 따른 쏠림을 듭니다(p.27–28).</p><figure class=\"crop\"><img src=\"figures/dsv3-fig9.png\" alt=\"DeepSeek-V3 Figure 9: aux-loss 기반과 aux-loss-free 모델의 도메인별 전문가 부하\" data-glyph-px=\"10\" data-display-width=\"560\"><figcaption>원문 · DeepSeek-V3 Figure 9 (p.28) · 전체 / 발표자 표시 없음</figcaption></figure><p><span class=\"ev-chip\" data-ev=\"cite\">인용 원전</span> Switch 의사코드(Fig. 14, p.33)는 <code>reduce_mean(…, reduced_dim=tokens_per_core)</code>로 코어마다 f와 P를 구한 뒤 평균합니다. 식 (5)는 '배치 B의 T개 토큰'으로 적습니다.</p><p><span class=\"ev-chip\" data-ev=\"nd\">미기술</span> V2가 시퀀스 단위를 고른 이유는 원문에 없습니다. Qwen3는 공유 전문가 없음, 전문가 128개 중 8개를 씁니다(§2, p.3).</p><figure class=\"crop\"><img src=\"figures/demons-table1.png\" alt=\"Qiu et al. Table 1 전체\" data-glyph-px=\"17\" data-display-width=\"560\"><figcaption>원문 · Qiu et al. 2025 Table 1 (p.5) · 전체 / 굵게는 원문</figcaption></figure>",
+   "sources": [
+    {
+     "label": "Qiu et al. 2025 Table 1 (p.5)",
+     "url": "https://arxiv.org/pdf/2501.11873v2#page=5",
+     "detail": "Demons in the Detail · MoE-3.4A0.6B · 120B 토큰"
+    },
+    {
+     "label": "Qwen3 §2 (p.3)",
+     "url": "https://arxiv.org/pdf/2505.09388v1#page=3",
+     "detail": "global-batch load balancing loss · 공유 전문가 없음"
+    },
+    {
+     "label": "Qwen 블로그 (2025-01-21)",
+     "url": "https://qwen.ai/blog?id=global-load-balance",
+     "detail": "같은 연구의 해설"
+    },
+    {
+     "label": "Qiu et al. 2025 Figure 1 (p.2)",
+     "url": "https://arxiv.org/pdf/2501.11873v2#page=2",
+     "detail": "도메인별 전문가 선택 빈도"
+    },
+    {
+     "label": "DeepSeek-V2 §2.2.3 (p.10)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=10",
+     "detail": "T = 한 시퀀스의 토큰 수"
+    },
+    {
+     "label": "DeepSeek-V3 §4.5.3 · Figure 9 (p.27–28)",
+     "url": "https://arxiv.org/pdf/2412.19437v2#page=27",
+     "detail": "시퀀스 대 배치 단위 비교"
+    }
+   ],
+   "ids": "요구 · 비교 · 토론",
+   "claims": [
+    "v2-t-seq",
+    "q3-global",
+    "dm-claim",
+    "dm-t1",
+    "dm-ppl-diff",
+    "dm-mmlu-diff",
+    "dm-gsm-diff",
+    "dm-verdict",
+    "dm-not-v2",
+    "v3-seqbatch",
+    "q3-noshared",
+    "v3-risks",
+    "sw-batch-vs-core",
+    "v2-scope-why-nd"
+   ]
+  },
+  {
+   "key": "summary",
+   "kind": "summary",
+   "seconds": 40,
+   "section": "7",
+   "section_label": "정리",
+   "layout": "wide",
+   "title": "정리: DeepSeek-V2는 MoE의 쏠림과 통신을 이렇게 다룬다",
+   "body": "<p>balance loss를 한 시퀀스 안에서 재는 이유는 원문에 없습니다 <span class=\"ev-chip\" data-ev=\"nd\">미기술</span>.</p>",
+   "visual": "<div class=\"table-wrap\" data-main><table class=\"tbl rowcards\"><thead><tr><th>문제</th><th>DeepSeek-V2의 장치</th><th>핵심 설정</th></tr></thead><tbody><tr><td data-label=\"문제\">전문가 구조 [[@moe-ds]]</td><td data-label=\"DeepSeek-V2의 장치\">DeepSeekMoE: 세분화 + 공유 전문가</td><td data-label=\"핵심 설정\">공유 전문가 2개 + 라우팅 전문가 160개 중 6개</td></tr><tr><td data-label=\"문제\">토큰이 여러 GPU로 흩어짐 [[@dlr]]</td><td data-label=\"DeepSeek-V2의 장치\">토큰이 갈 GPU 수 제한</td><td data-label=\"핵심 설정\">토큰당 GPU 최대 3대 (M = 3)</td></tr><tr><td data-label=\"문제\">몇몇 전문가 · GPU로 쏠림 [[@v2-loss]]</td><td data-label=\"DeepSeek-V2의 장치\">balance loss 3종 (전문가 · GPU · 통신)</td><td data-label=\"핵심 설정\">α 0.003 · 0.05 · 0.02</td></tr><tr><td data-label=\"문제\">그래도 남는 쏠림 [[@drop]]</td><td data-label=\"DeepSeek-V2의 장치\">token dropping</td><td data-label=\"핵심 설정\">GPU 예산 1.0 · 친화도 낮은 순 · 시퀀스 10% 보호</td></tr><tr><td data-label=\"문제\">통신 비용 · 대기 [[@overlap]]</td><td data-label=\"DeepSeek-V2의 장치\">텐서 병렬 없음 · 겹치기</td><td data-label=\"핵심 설정\">공유 전문가 계산을 all-to-all 통신과 겹침</td></tr><tr><td data-label=\"문제\">균형을 재는 범위 [[@scope-unit]]</td><td data-label=\"DeepSeek-V2의 장치\">한 시퀀스 단위</td><td data-label=\"핵심 설정\">Qwen3는 global batch → 전문화 차이</td></tr></tbody></table></div>",
+   "evidence": "<p><b>원문 이유</b>: 전문가 구조 — 세분화로 전문화, 공유로 중복 감소(DeepSeekMoE §3.1–3.2) · device-limited routing — 토큰의 통신량이 거치는 GPU 수에 비례(§2.2.2) · balance loss — 전문가 균형은 약하게, GPU · 받는 양을 따로(DeepSeekMoE §3.3, V2 §2.2.3) · token dropping — 추론 때 drop 여부와 무관하게 일관성(§2.2.4) · 인프라 — 활성 파라미터가 적어 TP 불필요, 통신 감소(§3.1.3) · 균형 범위 — 미기술</p>",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2 · §3.1.2–§3.1.3 (p.9–13)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=9"
+    },
+    {
+     "label": "DeepSeekMoE §3.1–§3.3 (p.5–7)",
+     "url": "https://arxiv.org/pdf/2401.06066v1#page=5"
+    }
+   ],
+   "ids": "요구 · 핵심 ① ②",
+   "claims": [
+    "v2-scope-why-nd",
+    "dlr-m3"
+   ]
+  }
+ ]
+}
