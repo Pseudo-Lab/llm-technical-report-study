@@ -30,7 +30,7 @@
 - 파트별 원본(`slides/`, 받은 그대로):
   - Architecture & Pre-training · 경민: 받는 중
   - Data & Synthesis · 대규: 받는 중
-  - Post-training · 용우: 받는 중
+  - Post-training · 용우: [슬라이드](slides/deepseek-v3-post-training.html)
   - Alignment & RL · 민제: 받는 중
   - Background · 민서: 받는 중
 
