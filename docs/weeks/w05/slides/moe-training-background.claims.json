@@ -1,0 +1,1436 @@
+{
+ "deck": "W05 DeepSeek-V2 Background — MoE 학습: 쏠림과 통신",
+ "claims": [
+  {
+   "id": "moe-def",
+   "statement": "MoE 층은 토큰 표현을 받아 전문가 N개 중 top-k로 보낸다(Shazeer et al. 2017)",
+   "kind": "cite",
+   "layer": "main",
+   "scope": "MoE",
+   "sources": [
+    {
+     "label": "Switch §2.1 (p.5)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=5"
+    }
+   ],
+   "display": "top-k",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "moe-gate",
+   "statement": "라우터 W_r의 logits를 softmax한 게이트값으로 고른 전문가 출력을 가중합한다(식 1–2)",
+   "kind": "cite",
+   "layer": "evidence",
+   "scope": "MoE",
+   "sources": [
+    {
+     "label": "Switch §2.1 식 (1)–(2) (p.5)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=5"
+    }
+   ],
+   "formula": "y = \\sum_{i \\in \\mathcal{T}} p_i(x)\\,E_i(x)",
+   "importance": {
+    "technical": "high",
+    "presentation": "low"
+   }
+  },
+  {
+   "id": "sw-top1",
+   "statement": "Switch는 토큰을 전문가 1개로만 보낸다(k = 1)",
+   "kind": "cite",
+   "layer": "main",
+   "scope": "MoE",
+   "sources": [
+    {
+     "label": "Switch §2.1 (p.6)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=6"
+    }
+   ],
+   "value": 1,
+   "display": "k = 1",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "sw-param-axis",
+   "statement": "Switch: 예시당 FLOPs는 고정하고 파라미터 수를 늘린다",
+   "kind": "cite",
+   "layer": "evidence",
+   "scope": "MoE",
+   "sources": [
+    {
+     "label": "Switch §2 (p.4)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=4"
+    }
+   ],
+   "display": "FLOPs 고정",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-total-236",
+   "statement": "DeepSeek-V2의 총 파라미터는 236B다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "MoE",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 초록 (p.1)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=1"
+    }
+   ],
+   "value": 236,
+   "display": "236B",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-active-21",
+   "statement": "DeepSeek-V2는 토큰마다 21B 파라미터를 활성화한다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "MoE",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 초록 (p.1)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=1"
+    }
+   ],
+   "value": 21,
+   "display": "21B",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-active-ratio",
+   "statement": "토큰마다 전체 파라미터의 약 9%만 계산한다(21 ÷ 236)",
+   "kind": "calc",
+   "layer": "main",
+   "scope": "MoE",
+   "value": 0.089,
+   "expr": "21/236",
+   "tol": 0.001,
+   "display": "약 9%",
+   "inputs": [
+    "v2-total-236",
+    "v2-active-21"
+   ],
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "ds-two-ideas",
+   "statement": "DeepSeekMoE의 두 아이디어: 전문가 세분화(전문화)와 공유 전문가 분리(라우팅 전문가 간 중복 완화)",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "DeepSeekMoE",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.1 (p.9)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=9"
+    }
+   ],
+   "display": "공유 전문가",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "ds-fine",
+   "statement": "토큰을 더 많은 전문가로 보내면 다양한 지식을 여러 전문가에 나눠 배울 수 있다(세분화)",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "DeepSeekMoE",
+   "sources": [
+    {
+     "label": "DeepSeekMoE §3.1 (p.5)",
+     "url": "https://arxiv.org/pdf/2401.06066v1#page=5"
+    }
+   ],
+   "display": "세분화",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "ds-shared",
+   "statement": "공유 전문가는 라우터와 상관없이 모든 토큰이 거치며 공통 지식을 모아 중복을 줄인다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "DeepSeekMoE",
+   "sources": [
+    {
+     "label": "DeepSeekMoE §3.2 (p.6)",
+     "url": "https://arxiv.org/pdf/2401.06066v1#page=6"
+    }
+   ],
+   "display": "라우터와 상관없이",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "ds-topk-routed-only",
+   "statement": "top-k는 라우팅 전문가 N_r개 안에서만 고른다(식 21)",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "DeepSeekMoE",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.1 식 (21) (p.9)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=9"
+    }
+   ],
+   "display": "160개 중 6개",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "ds-per-token-8",
+   "statement": "토큰마다 계산하는 전문가는 공유 2 + 라우팅 6 = 8개다",
+   "kind": "calc",
+   "layer": "main",
+   "scope": "DeepSeekMoE",
+   "value": 8,
+   "expr": "2+6",
+   "display": "8개",
+   "inputs": [
+    "moe-shared-2",
+    "moe-topk-6"
+   ],
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "ds-shared-k",
+   "statement": "계산량을 유지하려고 공유 전문가 수만큼 라우팅 전문가의 활성 수를 줄인다(Fig. 2c: K 4 → 3)",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "DeepSeekMoE",
+   "sources": [
+    {
+     "label": "DeepSeekMoE §3.2 (p.6)",
+     "url": "https://arxiv.org/pdf/2401.06066v1#page=6"
+    }
+   ],
+   "display": "K 4 → 3",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-seqlen-4k",
+   "statement": "DeepSeek-V2의 최대 시퀀스 길이는 4K다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "계산 범위",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "display": "4K",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "qb-sync-free",
+   "statement": "Qwen 블로그: f는 전문가 수 길이 벡터 하나라 마이크로배치 사이 동기화가 거의 공짜다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "계산 범위",
+   "sources": [
+    {
+     "label": "Qwen 블로그 (2025-01-21)",
+     "url": "https://qwen.ai/blog?id=global-load-balance"
+    }
+   ],
+   "display": "거의 공짜",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "qb-micro-tradeoff",
+   "statement": "Qwen 블로그: global-batch 균형은 마이크로배치 균형을 해쳐 효율이 떨어질 수 있고, 작은 micro-batch loss를 더하면 1.64 → 1.59초/스텝",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "계산 범위",
+   "sources": [
+    {
+     "label": "Qwen 블로그 (2025-01-21)",
+     "url": "https://qwen.ai/blog?id=global-load-balance"
+    }
+   ],
+   "display": "1.64 → 1.59",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "moe-routed-160",
+   "statement": "DeepSeek-V2의 MoE 층은 라우팅 전문가 160개를 둔다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "DeepSeekMoE",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "value": 160,
+   "display": "160",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "moe-shared-2",
+   "statement": "DeepSeek-V2의 MoE 층은 공유 전문가 2개를 둔다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "DeepSeekMoE",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "value": 2,
+   "display": "공유 2",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "moe-topk-6",
+   "statement": "토큰마다 라우팅 전문가 6개가 활성화된다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "DeepSeekMoE",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "value": 6,
+   "display": "6개",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "moe-first-dense",
+   "statement": "첫 층을 뺀 모든 FFN을 MoE 층으로 바꾼다",
+   "kind": "orig",
+   "layer": "evidence",
+   "scope": "DeepSeekMoE",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "display": "첫 층",
+   "importance": {
+    "technical": "medium",
+    "presentation": "low"
+   }
+  },
+  {
+   "id": "moe-eq20",
+   "statement": "MoE 층 출력은 입력 u_t + 공유 전문가 출력 합 + 게이트를 곱한 라우팅 전문가 출력 합이다(식 20)",
+   "kind": "orig",
+   "layer": "evidence",
+   "scope": "DeepSeekMoE",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.1 식 (20)–(22) (p.9)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=9"
+    }
+   ],
+   "formula": "h'_t = u_t + \\sum_{i=1}^{N_s} \\mathrm{FFN}^{(s)}_i(u_t) + \\sum_{i=1}^{N_r} g_{i,t}\\,\\mathrm{FFN}^{(r)}_i(u_t)",
+   "importance": {
+    "technical": "high",
+    "presentation": "low"
+   }
+  },
+  {
+   "id": "ep-d8",
+   "statement": "층마다 라우팅 전문가를 장치 8대에 고르게 나눠 둔다(D = 8)",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "DeepSeekMoE",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "value": 8,
+   "display": "GPU 8대",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "ep-per-device",
+   "statement": "장치 한 대에 라우팅 전문가 20개가 놓인다",
+   "kind": "calc",
+   "layer": "main",
+   "scope": "DeepSeekMoE",
+   "value": 20,
+   "expr": "160/8",
+   "display": "20개",
+   "inputs": [
+    "moe-routed-160",
+    "ep-d8"
+   ],
+   "checks": [
+    "원문은 'uniformly deployed on 8 devices'만 적음 · 20은 160 ÷ 8"
+   ],
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "ep-comm-prop",
+   "statement": "토큰 하나의 MoE 통신 빈도는 그 토큰의 전문가가 걸친 장치 수에 비례한다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "device-limited routing",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.2 (p.9)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=9"
+    }
+   ],
+   "display": "비례",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "dlr-rule",
+   "statement": "먼저 친화도가 가장 높은 전문가를 가진 장치 M대를 고르고, 그 장치들의 전문가 안에서 top-K를 고른다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "device-limited routing",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.2 (p.10)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=10"
+    }
+   ],
+   "display": "그 안에서",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "dlr-m3",
+   "statement": "DeepSeek-V2는 토큰 하나를 최대 장치 3대로 보낸다(M = 3)",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "device-limited routing",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "value": 3,
+   "display": "M = 3",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "dlr-unrestricted-max",
+   "statement": "제한이 없으면 토큰 하나가 최대 6대의 장치로 간다(min(K_r, D) = min(6, 8))",
+   "kind": "calc",
+   "layer": "main",
+   "scope": "device-limited routing",
+   "value": 6,
+   "expr": "6",
+   "display": "6대",
+   "inputs": [
+    "moe-topk-6",
+    "ep-d8"
+   ],
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "dlr-perf",
+   "statement": "저자: M ≥ 3이면 무제한 top-K 라우팅과 대략 같은 성능을 낸다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "device-limited routing",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.2 (p.10)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=10"
+    }
+   ],
+   "display": "M ≥ 3",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "dlr-perf-nd",
+   "statement": "M ≥ 3 성능 비교의 수치 · 실험 조건은 원문에 없다",
+   "kind": "nd",
+   "layer": "main",
+   "scope": "device-limited routing",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.2 (p.10)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=10"
+    }
+   ],
+   "display": "미기술",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "collapse-def",
+   "statement": "부하 불균형은 routing collapse 위험을 키운다: 몇몇 전문가만 골라 나머지가 학습되지 않는다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "balance loss",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.3 (p.10)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=10"
+    }
+   ],
+   "display": "routing collapse",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "sw-lbl",
+   "statement": "Switch의 보조 loss는 α · N · Σ f_i · P_i다(식 4–6)",
+   "kind": "cite",
+   "layer": "main",
+   "scope": "balance loss",
+   "sources": [
+    {
+     "label": "Switch §2.2 식 (4)–(6) (p.7)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=7"
+    }
+   ],
+   "formula": "\\mathcal{L}_{aux} = \\alpha \\cdot N \\sum_{i=1}^{N} f_i P_i",
+   "display": "Switch",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "sw-f-nondiff",
+   "statement": "Switch: P 벡터는 미분 가능하지만 f 벡터는 미분되지 않는다",
+   "kind": "cite",
+   "layer": "main",
+   "scope": "balance loss",
+   "sources": [
+    {
+     "label": "Switch §2.2 (p.7–8)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=8"
+    }
+   ],
+   "display": "미분",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "sw-alpha",
+   "statement": "Switch는 α = 10⁻²를 쓴다(10⁻¹–10⁻⁵ 탐색)",
+   "kind": "cite",
+   "layer": "evidence",
+   "scope": "balance loss",
+   "sources": [
+    {
+     "label": "Switch §2.2 (p.8)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=8"
+    }
+   ],
+   "value": 0.01,
+   "display": "10⁻²",
+   "importance": {
+    "technical": "high",
+    "presentation": "low"
+   }
+  },
+  {
+   "id": "sw-uniform-1",
+   "statement": "N = 4이고 고르게 나뉘면 N · Σ f_i P_i = 1",
+   "kind": "illus",
+   "layer": "main",
+   "scope": "balance loss",
+   "value": 1,
+   "expr": "4*4*(1/4)*(1/4)",
+   "display": "= 1",
+   "inputs": [
+    "sw-lbl"
+   ],
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "sw-collapse-4",
+   "statement": "N = 4이고 한 전문가에 모두 몰리면 N · Σ f_i P_i = 4",
+   "kind": "illus",
+   "layer": "main",
+   "scope": "balance loss",
+   "value": 4,
+   "expr": "4*1*1",
+   "display": "= 4",
+   "inputs": [
+    "sw-lbl"
+   ],
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-cites-switch",
+   "statement": "V2의 expert-level balance loss는 Fedus et al.(Switch) · Lepikhin et al.(GShard)을 인용한다",
+   "kind": "orig",
+   "layer": "evidence",
+   "scope": "balance loss",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.3 (p.10)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=10"
+    }
+   ],
+   "importance": {
+    "technical": "medium",
+    "presentation": "low"
+   }
+  },
+  {
+   "id": "v2-three-loss",
+   "statement": "V2는 expert-level · device-level · communication balance loss 세 가지를 둔다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "balance loss",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.3 (p.10)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=10"
+    }
+   ],
+   "display": "Communication",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-t-seq",
+   "statement": "V2 식의 T는 한 시퀀스 안의 토큰 수다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "계산 단위",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.3 식 (25) 아래 (p.10)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=10"
+    }
+   ],
+   "display": "한 시퀀스",
+   "screen_condition": "한 시퀀스",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-a1",
+   "statement": "α₁ = 0.003",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "balance loss",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "value": 0.003,
+   "display": "0.003",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-a2",
+   "statement": "α₂ = 0.05",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "balance loss",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "value": 0.05,
+   "display": "0.05",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-a3",
+   "statement": "α₃ = 0.02",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "balance loss",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "value": 0.02,
+   "display": "0.02",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-send-mt",
+   "statement": "device-limited routing은 장치마다 보내는 hidden state를 최대 MT개로 묶는다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "balance loss",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.3 (p.11)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=11"
+    }
+   ],
+   "display": "MT",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-recv-why",
+   "statement": "저자: 특정 장치가 다른 장치보다 많이 받으면 통신 효율이 떨어져 communication balance loss를 둔다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "balance loss",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.3 (p.10–11)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=11"
+    }
+   ],
+   "display": "받는",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "dsmoe-a1-why",
+   "statement": "저자(DeepSeekMoE): 전문가 단위 균형을 지나치게 강제하면 성능이 떨어져 α₁은 작게, α₂는 크게 둔다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "balance loss",
+   "sources": [
+    {
+     "label": "DeepSeekMoE §3.3 (p.7)",
+     "url": "https://arxiv.org/pdf/2401.06066v1#page=7"
+    }
+   ],
+   "display": "α₁은 작게",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-norm-const",
+   "statement": "식 (24)의 정규화 N_r/(K_r T) 때문에 고르게 뽑히면 f_i = 1이다",
+   "kind": "calc",
+   "layer": "evidence",
+   "scope": "balance loss",
+   "value": 1,
+   "expr": "160/(6*4096)*(6*4096/160)",
+   "inputs": [
+    "moe-routed-160",
+    "moe-topk-6"
+   ],
+   "conditions": [
+    "T = 4,096은 설명용(최대 시퀀스 길이 4K)"
+   ],
+   "importance": {
+    "technical": "medium",
+    "presentation": "low"
+   }
+  },
+  {
+   "id": "sw-capacity",
+   "statement": "Switch: 전문가 용량 = (배치 토큰 수 ÷ 전문가 수) × capacity factor(식 3)",
+   "kind": "cite",
+   "layer": "main",
+   "scope": "token dropping",
+   "sources": [
+    {
+     "label": "Switch §2.2 식 (3) (p.7)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=7"
+    }
+   ],
+   "display": "capacity factor",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "sw-overflow-residual",
+   "statement": "Switch: 용량을 넘친 토큰은 계산을 건너뛰고 잔차 연결로 다음 층에 그대로 간다",
+   "kind": "cite",
+   "layer": "main",
+   "scope": "token dropping",
+   "sources": [
+    {
+     "label": "Switch §2.2 (p.7)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=7"
+    }
+   ],
+   "display": "잔차",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "sw-order",
+   "statement": "Switch 의사코드는 토큰 순서대로 누적 위치(cumsum)를 매겨 용량 안의 토큰만 남긴다",
+   "kind": "cite",
+   "layer": "main",
+   "scope": "token dropping",
+   "sources": [
+    {
+     "label": "Switch Fig. 15 (p.34)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=34"
+    }
+   ],
+   "display": "순서",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "sw-fig3-slots",
+   "statement": "Fig. 3의 capacity factor 1.0 예: 토큰 6개 ÷ 전문가 3개 × 1.0 = 전문가당 2칸",
+   "kind": "est",
+   "layer": "evidence",
+   "scope": "token dropping",
+   "sources": [
+    {
+     "label": "Switch Fig. 3 (p.6)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=6"
+    }
+   ],
+   "value": 2,
+   "expr": "6/3*1.0",
+   "display": "2칸",
+   "importance": {
+    "technical": "medium",
+    "presentation": "low"
+   },
+   "checks": [
+    "토큰 · 칸 수는 그림에서 센 값"
+   ]
+  },
+  {
+   "id": "sw-drop-rate",
+   "statement": "Switch 실험에서 버려진 토큰은 보통 1% 미만",
+   "kind": "cite",
+   "layer": "evidence",
+   "scope": "token dropping",
+   "sources": [
+    {
+     "label": "Switch §2.2 (p.7)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=7"
+    }
+   ],
+   "display": "1% 미만",
+   "importance": {
+    "technical": "medium",
+    "presentation": "low"
+   }
+  },
+  {
+   "id": "v2-cf1",
+   "statement": "V2는 장치마다 평균 계산량을 예산으로 잡는다(capacity factor 1.0)",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "token dropping",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.4 (p.11)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=11"
+    }
+   ],
+   "value": 1.0,
+   "display": "1.0",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-drop-lowest",
+   "statement": "V2는 장치마다 친화도가 가장 낮은 토큰부터 예산에 닿을 때까지 버린다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "token dropping",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.4 (p.11)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=11"
+    }
+   ],
+   "display": "친화도",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-keep10",
+   "statement": "학습 시퀀스 약 10%의 토큰은 절대 버리지 않는다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "token dropping",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.4 (p.11)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=11"
+    }
+   ],
+   "value": 0.1,
+   "display": "10%",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-keep10-why",
+   "statement": "저자: 그래서 추론 때 버릴지 말지를 효율에 따라 고를 수 있고 학습 · 추론의 일관성을 지킨다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "token dropping",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.4 (p.11)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=11"
+    }
+   ],
+   "display": "추론 때",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-eval-nodrop",
+   "statement": "평가 때는 토큰을 버리지 않는다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "token dropping",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.2 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "display": "평가",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-drop-residual",
+   "statement": "버려진 토큰도 식 (20)의 잔차 u_t와 공유 전문가 출력은 남는다고 읽힌다(원문은 직접 적지 않음)",
+   "kind": "interp",
+   "layer": "main",
+   "scope": "token dropping",
+   "inputs": [
+    "moe-eq20"
+   ],
+   "display": "공유 전문가",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-riquelme",
+   "statement": "V2의 친화도 기반 drop은 Riquelme et al.(2021)에서 영감을 받았다",
+   "kind": "orig",
+   "layer": "evidence",
+   "scope": "token dropping",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.4 (p.11)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=11"
+    }
+   ],
+   "importance": {
+    "technical": "medium",
+    "presentation": "low"
+   }
+  },
+  {
+   "id": "infra-par",
+   "statement": "16-way zero-bubble 파이프라인 · 8-way expert 병렬 · ZeRO-1 데이터 병렬로 학습한다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "통신 겹치기",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.3 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "display": "16-way",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "infra-notp",
+   "statement": "활성 파라미터가 작고 일부 연산을 재계산해 텐서 병렬 없이 학습하므로 통신이 준다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "통신 겹치기",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.3 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "display": "텐서 병렬",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "tp-def",
+   "statement": "텐서 병렬은 한 층의 행렬을 여러 GPU에 쪼개 층마다 GPU끼리 결과를 합치는 통신이 든다(일반적 설명)",
+   "kind": "interp",
+   "layer": "main",
+   "scope": "인프라",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.3 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "display": "층마다",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "infra-overlap",
+   "statement": "공유 전문가 계산을 expert 병렬 all-to-all 통신과 겹친다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "통신 겹치기",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.3 (p.12)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "display": "all-to-all",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "overlap-why",
+   "statement": "공유 전문가는 라우팅 결과와 무관하게 모든 토큰이 거치므로 통신을 기다리지 않고 먼저 계산할 수 있다",
+   "kind": "interp",
+   "layer": "main",
+   "scope": "통신 겹치기",
+   "inputs": [
+    "moe-eq20"
+   ],
+   "display": "라우팅 결과",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "overlap-gain-nd",
+   "statement": "겹치기로 줄어든 시간은 원문에 없다",
+   "kind": "nd",
+   "layer": "main",
+   "scope": "통신 겹치기",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.3 (p.12–13)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=12"
+    }
+   ],
+   "display": "미기술",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "infra-kernels",
+   "statement": "통신 · 라우팅 · 전문가 간 fused linear 계산용 CUDA 커널을 직접 만들었다",
+   "kind": "orig",
+   "layer": "evidence",
+   "scope": "통신 겹치기",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.3 (p.12–13)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=13"
+    }
+   ],
+   "importance": {
+    "technical": "medium",
+    "presentation": "low"
+   }
+  },
+  {
+   "id": "infra-hw",
+   "statement": "H800 클러스터: 노드당 GPU 8개(NVLink · NVSwitch), 노드 사이는 InfiniBand",
+   "kind": "orig",
+   "layer": "evidence",
+   "scope": "통신 겹치기",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §3.1.3 (p.13)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=13"
+    }
+   ],
+   "importance": {
+    "technical": "medium",
+    "presentation": "low"
+   }
+  },
+  {
+   "id": "q3-global",
+   "statement": "Qwen3 MoE는 전문가 전문화를 위해 global-batch load balancing loss를 쓴다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "계산 단위",
+   "sources": [
+    {
+     "label": "Qwen3 §2 (p.3)",
+     "url": "https://arxiv.org/pdf/2505.09388v1#page=3"
+    }
+   ],
+   "display": "global batch",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "q3-noshared",
+   "statement": "Qwen3 MoE는 전문가 128개 중 8개를 쓰고 공유 전문가를 두지 않는다",
+   "kind": "orig",
+   "layer": "evidence",
+   "scope": "계산 단위",
+   "sources": [
+    {
+     "label": "Qwen3 §2 (p.3)",
+     "url": "https://arxiv.org/pdf/2505.09388v1#page=3"
+    }
+   ],
+   "display": "공유 전문가 없음",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "dm-claim",
+   "statement": "저자(Qiu et al.): micro-batch LBL은 사실상 시퀀스 단위라 도메인 토큰도 모든 전문가로 고르게 보내 전문화를 막는다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "계산 단위",
+   "sources": [
+    {
+     "label": "Qiu et al. 2025 초록 (p.1)",
+     "url": "https://arxiv.org/pdf/2501.11873v2#page=1"
+    }
+   ],
+   "display": "전문화",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "dm-t1",
+   "statement": "Qiu et al. Table 1, MoE-3.4A0.6B · 120B 토큰: Balance BSZ 4 대 512",
+   "kind": "table",
+   "layer": "main",
+   "scope": "계산 단위",
+   "sources": [
+    {
+     "label": "Qiu et al. 2025 Table 1 (p.5)",
+     "url": "https://arxiv.org/pdf/2501.11873v2#page=5"
+    }
+   ],
+   "cells": {
+    "Balance BSZ 4|MMLU": "41.63",
+    "Balance BSZ 4|GSM8k": "13.57",
+    "Balance BSZ 4|Avg PPL ↓": "8.167",
+    "Balance BSZ 512|MMLU": "43.48",
+    "Balance BSZ 512|GSM8k": "15.31",
+    "Balance BSZ 512|Avg PPL ↓": "8.038"
+   },
+   "conditions": [
+    "LBL(4) 대 LBL+sync(512)",
+    "3.4B 총 · 0.6B 활성",
+    "전문가 64 · top-4 + 공유 4",
+    "dropless",
+    "zero-shot"
+   ],
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "dm-ppl-diff",
+   "statement": "Balance BSZ 4 → 512에서 Avg PPL은 0.129 낮아진다",
+   "kind": "calc",
+   "layer": "main",
+   "scope": "계산 단위",
+   "value": 0.129,
+   "expr": "8.167-8.038",
+   "tol": 1e-06,
+   "display": "−0.129",
+   "inputs": [
+    "dm-t1"
+   ],
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "dm-mmlu-diff",
+   "statement": "Balance BSZ 4 → 512에서 MMLU는 1.85 오른다",
+   "kind": "calc",
+   "layer": "main",
+   "scope": "계산 단위",
+   "value": 1.85,
+   "expr": "43.48-41.63",
+   "tol": 1e-06,
+   "display": "+1.85",
+   "inputs": [
+    "dm-t1"
+   ],
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "dm-gsm-diff",
+   "statement": "Balance BSZ 4 → 512에서 GSM8k는 1.74 오른다",
+   "kind": "calc",
+   "layer": "main",
+   "scope": "계산 단위",
+   "value": 1.74,
+   "expr": "15.31-13.57",
+   "tol": 1e-06,
+   "display": "+1.74",
+   "inputs": [
+    "dm-t1"
+   ],
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "dm-verdict",
+   "statement": "저자 주장(global-batch LBL이 성능을 높인다)은 Table 1의 해당 두 행과 맞는다",
+   "kind": "verdict",
+   "layer": "main",
+   "scope": "계산 단위",
+   "inputs": [
+    "dm-claim",
+    "dm-t1"
+   ],
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "dm-not-v2",
+   "statement": "Qiu et al.은 V2 이후(2025)의 Qwen 팀 실험이고 V2 모델로 실험하지 않았다",
+   "kind": "orig",
+   "layer": "main",
+   "scope": "계산 단위",
+   "sources": [
+    {
+     "label": "Qiu et al. 2025 §4.1 (p.4)",
+     "url": "https://arxiv.org/pdf/2501.11873v2#page=4"
+    }
+   ],
+   "display": "V2 실험 아님",
+   "screen_condition": "V2 실험 아님",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v3-seqbatch",
+   "statement": "DeepSeek-V3: 1B MoE 검증 loss는 시퀀스 단위 2.258, 배치 단위 2.253",
+   "kind": "orig",
+   "layer": "evidence",
+   "scope": "계산 단위",
+   "sources": [
+    {
+     "label": "DeepSeek-V3 §4.5.3 (p.27)",
+     "url": "https://arxiv.org/pdf/2412.19437v2#page=27"
+    }
+   ],
+   "display": "2.258",
+   "importance": {
+    "technical": "high",
+    "presentation": "low"
+   }
+  },
+  {
+   "id": "v3-risks",
+   "statement": "DeepSeek-V3: 배치 단위 균형은 한 시퀀스 · 작은 배치 안의 쏠림과 추론 때 도메인 이동에 따른 쏠림이 남는다",
+   "kind": "orig",
+   "layer": "evidence",
+   "scope": "계산 단위",
+   "sources": [
+    {
+     "label": "DeepSeek-V3 §4.5.3 (p.27–28)",
+     "url": "https://arxiv.org/pdf/2412.19437v2#page=27"
+    }
+   ],
+   "display": "도메인 이동",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "sw-batch-vs-core",
+   "statement": "Switch 식 (5)는 배치 B로 f를 세지만, 의사코드는 코어마다 세고 평균한다",
+   "kind": "cite",
+   "layer": "evidence",
+   "scope": "계산 단위",
+   "sources": [
+    {
+     "label": "Switch Fig. 14 (p.33)",
+     "url": "https://arxiv.org/pdf/2101.03961v3#page=33"
+    }
+   ],
+   "display": "코어마다",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  },
+  {
+   "id": "v2-scope-why-nd",
+   "statement": "V2가 시퀀스 단위를 고른 이유는 원문에 없다",
+   "kind": "nd",
+   "layer": "evidence",
+   "scope": "계산 단위",
+   "sources": [
+    {
+     "label": "DeepSeek-V2 §2.2.3 (p.10)",
+     "url": "https://arxiv.org/pdf/2405.04434v5#page=10"
+    }
+   ],
+   "display": "미기술",
+   "importance": {
+    "technical": "high",
+    "presentation": "high"
+   }
+  }
+ ]
+}
