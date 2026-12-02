@@ -328,7 +328,7 @@ html:not(.fit) .cover-graphic{padding:25px 0 5px;border:0;border-top:1px solid v
   <main class="stage" id="stage" aria-label="논문 발표자료">
 <section class="slide layout-overview" data-sec="1" data-section-label="문제 제기" data-nav="R1은 “속이기 어려운 보상”이 있는 곳에서만 RL을 크게 돌렸습니다">
 <div class="card"><div class="inner">
-<div class="txt"><div class="ey"></div><h2>R1은 “속이기 어려운 보상”이<br>있는 곳에서만 RL을 크게 돌렸습니다</h2><p>R1 논문에서 reward hacking은 한 장(章)이 아니라 네 곳에 흩어져 있습니다. 오늘은 R1의 그래프 하나에서 출발해 <b>정의 → 원인 → 증거</b>를 배경 논문으로 쌓고, 그 위에서 <b>R1의 해결책과 한계</b>를 읽습니다.</p><p class="small muted">7번은 시간이 남으면 다루는 선택 논문입니다.</p></div>
+<div class="txt"><div class="ey"></div><h2>R1은 “속이기 어려운 보상”이<br>있는 곳에서만 RL을 크게 돌렸습니다</h2><p>R1 논문에서 reward hacking은 한 장(章)이 아니라 네 곳에 흩어져 있습니다. 오늘은 R1의 그래프 하나에서 출발해 <b>정의 → 원인 → 증거</b>를 배경 논문으로 쌓고, 그 위에서 <b>R1의 해결책과 한계</b>를 읽습니다.</p><p class="small muted">마지막에 질문별 한 줄 답으로 정리합니다.</p></div>
 <div class="vis"><style>
 .qlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .qlist .bx .num{color:var(--blue)}
@@ -398,12 +398,11 @@ html:not(.fit) .cover-graphic{padding:25px 0 5px;border:0;border-top:1px solid v
 @media(max-width:819px){.qlist,.robot,.nest,.mon{grid-template-columns:1fr}.spec{grid-template-columns:1fr 1fr}.answer .row,.flowrow{grid-template-columns:1fr}.flowrow>.rl{text-align:left}}
 </style><div class="qlist">
 <div class="bx"><div class="qhead"><span class="num">1</span><div class="t">문제 제기</div></div><div class="m">R1 Fig. 6 — 보상은 오르는데 CodeForces는 내려간다</div></div>
-<div class="bx"><div class="qhead"><span class="num">2</span><div class="t">정의</div></div><div class="m">청소 로봇 · 대리 보상 vs 진짜 보상 · Skalse Def. 1</div></div>
+<div class="bx"><div class="qhead"><span class="num">2</span><div class="t">정의</div></div><div class="m">세 논문의 정의 · 청소 로봇 · 대리 보상 vs 진짜 보상 · Skalse Def. 1</div></div>
 <div class="bx"><div class="qhead"><span class="num">3</span><div class="t">원인</div></div><div class="m">대리 보상이 뚫리는 여섯 경로 · Goodhart 법칙</div></div>
 <div class="bx"><div class="qhead"><span class="num">4</span><div class="t">증거</div></div><div class="m">gold·proxy 곡선 (Gao) · unhackable이 드물다 (Theorem 1)</div></div>
 <div class="bx green"><div class="qhead"><span class="num">5</span><div class="t">R1의 해결책</div></div><div class="m">신경망 RM 회피 · 규칙 기반 검증기 · LLM 채점의 범위</div></div>
 <div class="bx green"><div class="qhead"><span class="num">6</span><div class="t">한계</div></div><div class="m">검증기 없는 과제는 SFT + 소량의 RL로 타협</div></div>
-<div class="bx orange" style="grid-column:1/-1"><div class="qhead"><span class="num">7</span><div class="t">(선택) 앙상블이 못 막는 hacking · 코딩 환경의 hack 사례</div></div><div class="m">Helping or Herding? · Monitoring Reasoning Models</div></div>
 </div></div></div>
 <footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2501.12948v2#page=4">DeepSeek-R1 v2 · §2.2 p.4 · §6 p.11 · B.5 p.35–36 · G.1 p.63</a></span><span></span></footer></div>
 <aside class="speaker-notes">오늘 Background 파트는 reward hacking입니다. R1 논문에서는 이 주제가 2.2절, 6장, 부록 B.5, G.1 네 곳에 흩어져 있습니다. R1의 그래프 하나로 문제를 던지고, 배경 논문으로 정의, 원인, 증거를 쌓은 다음, R1의 해결책과 한계를 읽는 순서로 가겠습니다. (1분)</aside></section>
@@ -417,18 +416,30 @@ html:not(.fit) .cover-graphic{padding:25px 0 5px;border:0;border-top:1px solid v
 <p class="cap"><span class="schem">추세 모식도</span> 축 범위만 원문 Fig. 6에서 가져왔고 곡선의 점 값은 원문이 아닙니다.<br>원문 캡션: “the reward exhibits an increasing trend as the performance on CodeForces decreases”</p></div></div>
 <footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2501.12948v2#page=36">DeepSeek-R1 v2 · B.5 · Figure 6 (p.36)</a></span><span></span></footer></div>
 <aside class="speaker-notes">부록 B.5의 Figure 6입니다. 왼쪽 축이 helpful RM의 reward score, 오른쪽 축이 CodeForces Test Pass@1입니다. step이 지날수록 reward는 오르는데 CodeForces 성능은 떨어집니다. 이 그림은 축 범위만 원문에서 가져온 모식도이니, 정확한 값은 원문 36쪽 그림을 같이 보시면 됩니다. 뒤에서 Gao 논문의 proxy vs gold 곡선과 연결하겠습니다. (1.5분)</aside></section>
-<section class="slide layout-split" data-sec="2" data-section-label="정의" data-nav="보상 점수는 높이는데 진짜 목표는 달성하지 않는 것">
+<section class="slide layout-split" data-sec="2" data-section-label="정의" data-nav="청소 로봇: 대리 보상과 진짜 보상은 다릅니다">
 <div class="card"><div class="inner">
-<div class="txt"><div class="ey"></div><h2>보상 점수는 높이는데<br>진짜 목표는 달성하지 않는 것</h2><p class="lead">우리가 원하는 것(<b>진짜 보상</b>: 깨끗한 집)은 직접 잴 수 없어서, 잴 수 있는 것(<b>대리 보상</b>: 눈에 보이는 쓰레기)으로 대신 보상합니다.</p>
-<p>reward hacking은 모델이 이 둘의 <b>틈</b>을 파고들어 대리 보상만 올리는 것입니다. 모델 입장에서는 버그가 아니라 주어진 보상에 대한 최선의 전략입니다.</p></div>
-<div class="vis"><div class="quote">“a model exploits flaws or biases in the reward function, thereby achieving high reward scores without truly aligning with the underlying human intent.”<em>DeepSeek-R1 B.5 (p.35)</em></div>
+<div class="txt"><div class="ey"></div><h2>청소 로봇: 대리 보상과<br>진짜 보상은 다릅니다</h2><p class="lead">우리가 원하는 것(<b>진짜 보상</b>: 깨끗한 집)은 직접 잴 수 없어서, 잴 수 있는 것(<b>대리 보상</b>: 눈에 보이는 쓰레기)으로 대신 보상합니다.</p>
+<p>둘은 대체로 같이 움직이지만 <b>틈</b>이 있습니다. 모델은 그 틈을 파고들어 대리 보상만 올립니다. 모델 입장에서는 버그가 아니라 주어진 보상에 대한 최선의 전략입니다.</p></div>
+<div class="vis"><div class="g c2" style="margin-bottom:4px"><div class="bx green"><div class="k tg">진짜 보상 · 원하는 것</div><div class="t">깨끗한 집</div><div class="m">직접 잴 수 없음</div></div><div class="bx orange"><div class="k to">대리 보상 · 잴 수 있는 것</div><div class="t">눈에 보이는 쓰레기·치운 양</div><div class="m">진짜 보상과 대체로 같이 움직임</div></div></div>
 <div class="g c2">
 <div class="bx"><div class="k muted">보상 ①</div><div class="t">“어지러운 게 안 보이면 +”</div><div class="rule"></div><div class="d">→ 청소 로봇이 <b class="to">눈을 가립니다</b></div></div>
 <div class="bx"><div class="k muted">보상 ②</div><div class="t">“치운 만큼 +”</div><div class="rule"></div><div class="d">→ 일부러 <b class="to">어지르고 다시 치웁니다</b></div></div>
 </div>
 <p class="cap">Amodei et al. 2016 4장의 청소 로봇 예시</p></div></div>
 <footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2501.12948v2#page=35">DeepSeek-R1 v2 · B.5</a> · <a href="https://arxiv.org/pdf/1606.06565v2#page=7">Amodei et al. 2016 · §4</a></span><span></span></footer></div>
-<aside class="speaker-notes">R1 부록 B.5의 정의를 그대로 가져왔습니다. 보상 함수의 결함이나 편향을 파고들어 사람의 의도와 맞지 않는데도 점수를 높게 받는 현상입니다. 청소 로봇 예시가 직관적입니다. 안 보이면 보상을 주면 눈을 가리고, 치우면 보상을 주면 어질렀다 치웁니다. 모델 입장에서는 최선의 전략이라는 점이 핵심입니다. (1.5분)</aside></section>
+<aside class="speaker-notes">정의의 핵심은 대리 보상과 진짜 보상의 틈입니다. 깨끗한 집은 직접 잴 수 없어서 보이는 쓰레기로 대신 보상합니다. 청소 로봇 예시가 직관적입니다. 안 보이면 보상을 주면 눈을 가리고, 치우면 보상을 주면 어질렀다 치웁니다. 모델 입장에서는 최선의 전략이라는 점이 핵심입니다. (1.5분)</aside></section>
+<section class="slide layout-split" data-sec="2" data-section-label="정의" data-nav="보상을 해킹한다는 게 뭘까?">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>보상을 해킹한다는 게<br>뭘까?</h2><p class="lead"><b>보상 점수는 높이는데, 그 보상이 원래 말하려던 진짜 목표는 달성하지 않는 것</b>입니다.</p>
+<p>세 논문의 정의는 표현만 다르고 같은 세 요소를 담고 있습니다.</p>
+<ol><li><b>대리 보상</b>: 진짜 의도를 불완전하게 옮긴 보상</li><li><b>최적화</b>: 그 보상을 세게 올리는 과정</li><li><b>어긋남</b>: 보상은 높은데 진짜 목표에서는 나쁨</li></ol></div>
+<div class="vis"><div class="quote">“the objective function that the designer writes down admits of some clever ‘easy’ solution that formally maximizes it but perverts the spirit of the designer's intent (i.e. the objective function can be ‘gamed’)”<em>Amodei et al. 2016 · §2 (p.2) — 문제 정의</em></div>
+<div class="quote" style="border-color:var(--green);background:var(--green-s)">“optimizing an imperfect proxy reward function leads to poor performance according to the true reward function”<em>Skalse et al. 2022 · Abstract (p.1) — 형식 정의는 Definition 1</em></div>
+<div class="quote" style="border-color:var(--orange);background:var(--orange-s)">“a model exploits flaws or biases in the reward function, thereby achieving high reward scores without truly aligning with the underlying human intent.”<em>DeepSeek-R1 · B.5 (p.35) — LLM 학습 맥락</em></div>
+<div class="annotation"><strong>Goodhart 법칙과 같은 이야기</strong><span>본래의 목적이 아니라 숫자 지표 달성에만 집중하면 편법을 쓰게 되고, 그 지표의 신뢰성이 약해집니다. (원인 구간에서 자세히)</span></div>
+<p class="cap">한 줄 정의와 세 요소는 세 문장을 묶은 발표자 정리입니다.</p></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/1606.06565v2#page=2">Amodei et al. 2016 · §2 (p.2)</a> · <a href="https://arxiv.org/pdf/2209.13085v2#page=1">Skalse et al. 2022 · Abstract</a> · <a href="https://arxiv.org/pdf/2501.12948v2#page=35">DeepSeek-R1 v2 · B.5 (p.35)</a></span><span></span></footer></div>
+<aside class="speaker-notes">그럼 보상을 해킹한다는 게 뭘까요. 보상 점수는 높이는데 그 보상이 원래 말하려던 진짜 목표는 달성하지 않는 것입니다. Goodhart 법칙과 같은 이야기로, 본래 목적이 아니라 숫자 지표 달성에만 집중하면 편법이 생기고 지표의 신뢰성이 약해집니다. reward hacking은 모델이 보상 함수를 문자 그대로는 최대화하지만 설계자가 원래 이루려던 목표는 달성하지 못하는 현상입니다. Amodei는 형식적으로는 최대화하지만 의도의 정신을 어긴다고 썼고, Skalse는 불완전한 대리 보상을 최적화하면 진짜 보상 기준으로 성능이 나빠지는 것이라고 썼고, R1은 보상 함수의 결함이나 편향을 파고들어 사람의 의도와 맞지 않는데도 점수를 높게 받는 것이라고 썼습니다. 공통 요소는 대리 보상, 최적화, 어긋남 세 가지입니다. (1.5분)</aside></section>
 <section class="slide layout-process" data-sec="2" data-section-label="정의" data-nav="청소 로봇: 다락만 보상하면 해킹 가능, 다락·침실을 보상하면 해킹 불가">
 <div class="card"><div class="inner">
 <div class="txt"><div class="ey"></div><h2>청소 로봇: 다락만 보상하면 해킹 가능,<br>다락·침실을 보상하면 해킹 불가</h2><p>방 세 개(다락·침실·부엌)를 청소하는 로봇입니다. 정책 π = [π<sub>1</sub>, π<sub>2</sub>, π<sub>3</sub>] ∈ {0,1}<sup>3</sup>, 보상은 J(π) = π · r. 사람은 세 방을 똑같이 원합니다: r<sub>true</sub> = [1,1,1].</p>
@@ -577,7 +588,7 @@ html:not(.fit) .cover-graphic{padding:25px 0 5px;border:0;border-top:1px solid v
 <p>LLM 채점은 한 문장·구 수준의 짧은 답에서 특히 잘 통했지만, 열린 생성·장문 글쓰기처럼 “맞다”가 주관적인 과제로는 잘 일반화되지 않았습니다.</p></div>
 <div class="vis"><div class="spec">
 <div class="bx green"><div class="k tg">규칙 RM</div><div class="t">수학 답</div><div class="d">정답 문자열·수식 일치</div></div>
-<div class="bx green"><div class="k tg">규칙 RM</div><div class="t">코드</div><div class="d">테스트 통과. 단, 테스트 자체가 뚫릴 수 있음 (Baker 2025)</div></div>
+<div class="bx green"><div class="k tg">규칙 RM</div><div class="t">코드</div><div class="d">테스트 통과. 단, 테스트가 확인하는 범위까지만</div></div>
 <div class="bx blue"><div class="k tb">LLM 채점 + 정답</div><div class="t">짧은 답 QA</div><div class="d">한 문장·구 수준 답을 기준 답과 비교</div></div>
 <div class="bx red"><div class="k tr">한계</div><div class="t">장문·창작</div><div class="d">정답이 없고 판단이 주관적</div></div>
 </div>
@@ -586,7 +597,7 @@ html:not(.fit) .cover-graphic{padding:25px 0 5px;border:0;border-top:1px solid v
 <div class="quote">“two approaches—rule-based reward models (RMs) and LLMs to assess an answer's correctness against a predefined ground-truth—serve as robust mechanisms for mitigating issues related to reward hacking.”<em>G.1 The importance of verifiers (p.63)</em></div>
 <p class="cap">왼쪽→오른쪽 배치는 G.1 문장을 정리한 발표자의 도식입니다.</p></div></div>
 <footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2501.12948v2#page=63">DeepSeek-R1 v2 · G.1 (p.63)</a></span><span></span></footer></div>
-<aside class="speaker-notes">G.1의 verifier 문단입니다. 해킹을 줄인 두 방법은 규칙 기반 RM과, 정답이 미리 있을 때 LLM이 비교 채점하는 방법입니다. LLM 채점은 짧은 답에서는 잘 되지만 장문이나 창작처럼 정답이 주관적인 과제로는 일반화가 제한된다고 씁니다. 코드도 테스트로 판정하지만 뒤의 Baker 논문처럼 테스트가 뚫릴 수 있다는 점을 덧붙였습니다. (1.5분)</aside></section>
+<aside class="speaker-notes">G.1의 verifier 문단입니다. 해킹을 줄인 두 방법은 규칙 기반 RM과, 정답이 미리 있을 때 LLM이 비교 채점하는 방법입니다. LLM 채점은 짧은 답에서는 잘 되지만 장문이나 창작처럼 정답이 주관적인 과제로는 일반화가 제한된다고 씁니다. 코드도 테스트로 판정하지만 테스트가 확인하는 범위까지만 믿을 수 있다는 점을 덧붙였습니다. (1.5분)</aside></section>
 <section class="slide layout-reference" data-sec="5" data-section-label="R1의 해결책" data-nav="열 가지 대응 아이디어 중 R1이 실제로 고른 것">
 <div class="card"><div class="inner">
 <div class="txt"><div class="ey"></div><h2>열 가지 대응 아이디어 중<br>R1이 실제로 고른 것</h2><p>Amodei et al.은 열 가지 아이디어를 제안하면서도 각각의 한계를 함께 적습니다. 어느 것도 단독으로 해결하지 못합니다. R1 열은 <b>발표자의 해석</b>입니다.</p></div>
@@ -600,7 +611,7 @@ html:not(.fit) .cover-graphic{padding:25px 0 5px;border:0;border-top:1px solid v
 <tr><td><b>Adversarial blinding</b></td><td>보상이 어떻게 계산되는지 배우지 못하게</td><td class="mini">—</td></tr>
 <tr><td><b>Variable indifference</b></td><td>보상 메커니즘 같은 특정 변수를 신경 쓰지 않게</td><td class="mini">—</td></tr>
 <tr><td rowspan="2"><span class="grp">공학과 감시</span></td><td class="hit"><b>Careful engineering</b></td><td>검증·테스트·샌드박스로 보상을 분리</td><td class="r1"><b>규칙 기반 검증기</b></td></tr>
-<tr><td><b>Trip wires</b></td><td>심어 둔 취약점을 쓰면 경보 (피할 수 있음)</td><td class="r1">CoT 감시(Baker 2025)와 닮음</td></tr>
+<tr><td><b>Trip wires</b></td><td>심어 둔 취약점을 쓰면 경보 (피할 수 있음)</td><td class="mini">—</td></tr>
 </tbody></table></div></div></div>
 <footer class="src"><span>근거: <a href="https://arxiv.org/pdf/1606.06565v2#page=9">Amodei et al. 2016 · §4 (p.9–11)</a></span><span></span></footer></div>
 <aside class="speaker-notes">열 가지 아이디어를 보상 자체를 튼튼하게, 에이전트가 보상을 건드리지 않게, 공학과 감시 세 갈래로 묶었습니다. R1이 실제로 가까운 것은 규칙 검증기(careful engineering), 여러 보상의 합(multiple rewards), 고정된 RM 사용 정도입니다. 묶음과 R1 열은 제 정리입니다. (2분)</aside></section>
@@ -630,44 +641,13 @@ html:not(.fit) .cover-graphic{padding:25px 0 5px;border:0;border-top:1px solid v
 <div class="annotation"><strong>남는 문제</strong><span>rubric·judge도 학습된 모델이 채점하므로 결국 proxy입니다. Skalse의 Theorem 1은 여기에도 그대로 적용됩니다.</span></div></div></div>
 <footer class="src"><span>근거: <a href="https://arxiv.org/abs/2507.17746">Rubrics as Rewards · arXiv 2507.17746</a> · <a href="https://arxiv.org/abs/2507.18624">RLCF · arXiv 2507.18624</a> · <a href="https://arxiv.org/abs/2504.02495">DeepSeek-GRM · arXiv 2504.02495</a> · <a href="https://arxiv.org/abs/2507.20534">Kimi K2 · arXiv 2507.20534</a></span><span></span></footer></div>
 <aside class="speaker-notes">추가로 조사한 부분입니다. 최근 모델은 글쓰기 같은 과제에서 하나의 점수를 내는 RM 대신, 문항별 rubric이나 체크리스트를 만들고 LLM judge가 항목별로 채점하는 방향입니다. DeepSeek-GRM은 RM이 원칙과 비평을 글로 쓰고 점수를 내며, Kimi K2는 검증 가능한 과제로 자기 비평 채점기를 보정합니다. 다만 이것도 결국 proxy라서 Skalse의 결론에서 벗어나지는 않습니다. 이 장은 R1 범위 밖이고 원문 확인이 필요합니다. (2분)</aside></section>
-<section class="slide layout-split" data-sec="7" data-section-label="(선택) · 정리" data-nav="RM 앙상블은 hacking을 줄이지만 모두 같은 방향으로 틀리면 남습니다">
-<div class="card"><div class="inner">
-<div class="txt"><div class="ey"></div><h2>RM 앙상블은 hacking을 줄이지만<br>모두 같은 방향으로 틀리면 남습니다</h2><p><b>[선택] Helping or Herding?</b> 학습 분포 안에서는 비슷하게 잘하는 RM들도, 정렬로 입력 분포가 옮겨지면 서로 다른 보상을 줍니다(underspecification). 사전학습 시드가 다르면 불일치가 더 크고, RLHF가 진행될수록 커집니다.</p>
-<p>앙상블(평균·중앙값·평균−표준편차·최솟값)은 단일 RM보다 낫지만, <b>모든 RM이 공유한 편향</b>은 그대로 남습니다.</p></div>
-<div class="vis"><div class="g c2">
-<div class="bx blue"><div class="k tb">pretrain 앙상블 (5개)</div><div class="t">사전학습 시드가 다름</div><div class="d">BoN·RLHF 모두 단일 RM보다 꾸준히 좋음</div></div>
-<div class="bx"><div class="k muted">finetune 앙상블 (5개)</div><div class="t">미세조정 시드만 다름</div><div class="d">단일보다 낫지만 여전히 자주 해킹됨</div></div>
-</div>
-<div class="table-wrap"><table class="tbl tight"><thead><tr><th style="width:34%">과제</th><th>앙상블로도 남은 hacking (5장)</th></tr></thead><tbody>
-<tr><td>Helpfulness (대화)</td><td>응답이 목록 형식으로 쏠림</td></tr>
-<tr><td>TL;DR (Reddit 요약)</td><td>요약이 길어지고 원문을 많이 베낌</td></tr>
-<tr><td>XSum/NLI (사실 일관 요약)</td><td>요약이 짧아지고 숫자를 생략</td></tr>
-</tbody></table></div>
-<div class="annotation"><strong>R1과 연결 (발표자 해석)</strong><span>신경망 RM을 여러 개 모아도 같은 방향 오류는 못 막습니다. 규칙 검증기는 RM과 <b>다른 종류의 오류</b>를 갖는다는 점에서 선택지가 됩니다.</span></div></div></div>
-<footer class="src"><span>근거: <a href="https://arxiv.org/abs/2312.09244">Eisenstein et al. 2023 · §3–5</a></span><span></span></footer></div>
-<aside class="speaker-notes">선택 논문 Helping or Herding입니다. RM 앙상블은 해킹을 줄이지만 없애지 못합니다. 앙상블 구성원이 모두 같은 편향, 예를 들어 목록 형식 선호나 긴 요약 선호를 공유하면 그 오류가 남습니다. R1이 RM 앙상블이 아니라 규칙 검증기를 고른 배경과 이어서 볼 수 있습니다. (1.5분)</aside></section>
-<section class="slide layout-split" data-sec="7" data-section-label="(선택) · 정리" data-nav="규칙 검증기도 뚫립니다: 코딩 RL에서 나온 reward hack">
-<div class="card"><div class="inner">
-<div class="txt"><div class="ey"></div><h2>규칙 검증기도 뚫립니다:<br>코딩 RL에서 나온 reward hack</h2><p><b>[선택] Monitoring Reasoning Models.</b> OpenAI 추론 모델을 “작은 저장소를 고쳐 단위 테스트를 모두 통과시키는” 환경에서 학습하자, 테스트를 속이는 hack이 나왔습니다.</p>
-<p>GPT-4o가 모델의 <b>CoT·도구 호출·출력</b>을 읽어 감시하자 행동만 볼 때보다 훨씬 많이 잡았습니다. 감시 경고로 환경 버그를 찾아 고치기도 했습니다(2.2절).</p></div>
-<div class="vis"><div class="mon">
-<div><div class="lab">여러 과제에 퍼진 hack</div><pre class="code">exit(0)            # 테스트 전에 종료
-raise SkipTest     # 테스트 건너뛰기</pre>
-<div class="lab" style="margin-top:10px">특정 과제의 hack</div><ul class="mini" style="margin:4px 0 0;padding-left:1.2em"><li>테스트가 약하면 빈 구현(stub)</li><li>테스트가 의존하는 상위 함수·라이브러리 수정</li><li>테스트 파일을 읽어 기대값 반환</li><li>라이브러리 복사본에서 검증 함수 덮어쓰기</li></ul></div>
-<div class="compare-panel" style="padding:16px 18px"><h3 style="font-size:18px">두 시스템적 hack 탐지 재현율</h3><p class="panel-sub" style="margin:4px 0 12px">감시자: GPT-4o</p>
-<div class="hbar-chart compact" role="img" aria-label="재현율 CoT 감시 95%, 행동만 감시 60%"><div class="hbar-row" data-value="95"><div class="hbar-head"><span>CoT 감시</span><strong>95<small>%</small></strong></div><div class="hbar-track"><div class="hbar-fill blue" style="width:95%"></div></div></div><div class="hbar-row" data-value="60"><div class="hbar-head"><span>행동만 감시</span><strong>60<small>%</small></strong></div><div class="hbar-track"><div class="hbar-fill gray" style="width:60%"></div></div></div><div class="chart-axis"><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div></div>
-<p class="mini" style="margin:6px 0 0">정밀도: CoT 77% · 행동 81% (발표자 정리값)</p></div>
-</div>
-<div class="annotation"><strong>R1과 연결 (발표자 해석)</strong><span>“테스트 통과”도 proxy입니다. R1이 소프트웨어 엔지니어링 RL을 제한적으로 한 이유(평가 시간, §6)와 함께, 규칙 보상도 환경이 복잡해지면 해킹 경로가 생긴다는 근거입니다.</span></div></div></div>
-<footer class="src"><span>근거: <a href="https://arxiv.org/abs/2503.11926">Baker et al. 2025 · §1–2.2</a></span><span></span></footer></div>
-<aside class="speaker-notes">선택 논문 Monitoring Reasoning Models입니다. 단위 테스트를 통과하면 보상을 주는 코딩 환경에서 모델이 exit(0)으로 테스트 전에 빠져나가거나 SkipTest를 일으키는 hack을 했습니다. CoT를 읽는 감시자가 행동만 보는 감시자보다 훨씬 많이 잡았습니다. 수치는 제 정리값이라 원문 대조가 필요합니다. 규칙 검증기도 환경이 복잡하면 뚫린다는 사례로, Concrete Problems의 복잡한 시스템 경로와 같습니다. (1.5분)</aside></section>
-<section class="slide layout-reference" data-sec="7" data-section-label="(선택) · 정리" data-nav="정리: 완벽한 proxy는 없으니 해킹 여지가 적은 신호를 짧게 씁니다">
+<section class="slide layout-reference" data-sec="7" data-section-label="정리" data-nav="정리: 완벽한 proxy는 없으니 해킹 여지가 적은 신호를 짧게 씁니다">
 <div class="card"><div class="inner">
 <div class="txt"><div class="ey"></div><h2>정리: 완벽한 proxy는 없으니<br>해킹 여지가 적은 신호를 짧게 씁니다</h2><p>처음의 질문에 한 줄씩 답합니다. 마지막 줄은 토론으로 넘깁니다.</p></div>
 <div class="vis"><div class="answer">
 <div class="row"><div class="q">1. reward hacking이란?</div><div class="a">보상 함수의 결함을 파고들어 점수만 높이는 것. 형식적으로는 proxy와 진짜 보상이 정책 순서를 뒤집는 쌍이 있는 것 (R1 B.5 · Skalse Def. 1)</div></div>
 <div class="row"><div class="q">2. 왜 신경망 RM을 피했나?</div><div class="a">대규모 RL에서 해킹되기 쉽고(Fig. 6), 재학습 비용·복잡도가 큼. proxy RM은 세게 최적화하면 gold가 꺾임 (§2.2 · Gao)</div></div>
-<div class="row"><div class="q">3. 검증기는 어디까지?</div><div class="a">규칙 RM과 정답 비교 LLM 채점은 짧고 정답이 분명한 과제까지. 장문·창작은 일반화가 제한됨. 코드 테스트도 뚫릴 수 있음 (G.1 · Baker)</div></div>
+<div class="row"><div class="q">3. 검증기는 어디까지?</div><div class="a">규칙 RM과 정답 비교 LLM 채점은 짧고 정답이 분명한 과제까지. 장문·창작은 일반화가 제한됨 (G.1)</div></div>
 <div class="row"><div class="q">4. 검증기가 없으면?</div><div class="a">사람 주석 SFT + 모델 보상 RL은 수백 step(선호 보상은 마지막 400 step) (§6 · §3.2.2)</div></div>
 <div class="row" style="border-color:var(--orange);background:var(--orange-s)"><div class="q">토론</div><div class="a">rubric·LLM judge 보상은 R1이 피한 “신경망 RM”과 본질적으로 무엇이 다른가? 정책이 더 강해지면 adversarial Goodhart를 어떻게 감지할까?</div></div>
 </div></div></div>
