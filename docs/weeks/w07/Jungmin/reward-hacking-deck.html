@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>W07 Background · Reward Hacking</title>
+<style>
+/* Paper-study presentation shell. Visual principles adapted from research-idea-deck;
+   its research-proposal narrative and example content are deliberately not included. */
+:root{
+  color-scheme:light;
+  --bg:#E9ECF0;--card:#F7F8FA;--box:#FFFFFF;--ink:#1A1D23;--ink2:#2F343C;
+  --muted:#5D6570;--faint:#959BA5;--line:#CDD2D9;--wire:#4A505A;
+  --blue:#2E55A5;--blue-s:#EEF2FA;--green:#2B7858;--green-s:#ECF5F0;
+  --orange:#A65A2E;--orange-s:#F9F0E8;--red:#AE3A33;--red-s:#FAEDEB;--gray-s:#F0F2F5;
+  --f:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --s:1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink)}
+body{font-family:var(--f);-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word}
+button,select{font:inherit}
+button,a,select{touch-action:manipulation}
+a{color:var(--blue);text-underline-offset:3px;text-decoration-thickness:1px}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+button{cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+html.fit,html.fit body{height:100%;overflow:hidden}
+.app{display:flex;flex-direction:column;min-height:100vh}
+html.fit .app{height:100%;min-height:0}
+.top{padding:18px 32px 12px;flex:none}
+.top-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px 24px;flex-wrap:wrap}
+.ttl{font-size:19px;line-height:1.4;font-weight:700;letter-spacing:-.02em;margin:0}
+.sub{font-size:13px;line-height:1.5;color:var(--muted)}
+.prog{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap;margin-top:12px}
+.psec{display:flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:100%}
+.psec .lab{font-size:12px;font-weight:500;color:var(--muted);margin-right:5px;white-space:nowrap}
+.dot{position:relative;display:grid;place-items:center;width:24px;height:24px;border:0;background:transparent;padding:0;border-radius:50%}
+.dot::after{content:"";width:10px;height:10px;border:1.5px solid var(--faint);border-radius:50%;background:transparent}
+.dot.seen::after{background:var(--faint)}
+.dot.cur::after{background:var(--blue);border-color:var(--blue)}
+.stage{position:relative;padding:0 18px 18px;isolation:isolate}
+html.fit .stage{flex:1;min-height:0;padding:0;overflow:hidden;display:grid;place-items:center}
+.slide{display:none;min-width:0}
+.slide.on{display:block}
+html.fit .slide.on{width:1280px;height:720px;zoom:var(--s)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px #141C280D,0 10px 28px -16px #141C2829;overflow:hidden}
+html.fit .card{height:720px;display:flex;flex-direction:column}
+.inner{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;padding:30px 24px}
+html.fit .inner{flex:1;min-height:0;grid-template-columns:425px minmax(0,1fr);gap:44px;padding:44px 54px 30px;align-items:center}
+.inner.wide{grid-template-columns:minmax(0,1fr)!important;align-content:center;gap:24px}
+.txt{display:flex;flex-direction:column;gap:18px;min-width:0}
+.ey{font-size:14px;line-height:1.4;font-weight:500;color:var(--muted)}
+.txt h2,.slide h2{margin:0;font-size:32px;font-weight:700;line-height:1.35;letter-spacing:-.035em;text-wrap:balance}
+.txt p{margin:0;font-size:20px;line-height:1.7;color:var(--ink2)}
+.txt p.lead{font-size:23px;line-height:1.6}
+.txt p.small,.small{font-size:16px;line-height:1.6}
+.txt p.note,.note{font-size:15px;line-height:1.6;color:var(--muted)}
+.txt ul,.txt ol{font-size:19px;line-height:1.7;margin:0;padding-left:1.3em;color:var(--ink2)}
+.txt li+li{margin-top:8px}
+.txt b,.txt strong{color:var(--ink)}
+.vis{display:flex;flex-direction:column;gap:14px;min-width:0}
+.g{display:grid;gap:14px;min-width:0}
+.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bx{position:relative;min-width:0;display:flex;flex-direction:column;gap:7px;padding:18px 20px;border:1.5px solid var(--line);border-radius:12px;background:var(--box)}
+.bx.blue{border-color:var(--blue);background:var(--blue-s)}
+.bx.green{border-color:var(--green);background:var(--green-s)}
+.bx.orange{border-color:var(--orange);background:var(--orange-s)}
+.bx.red{border-color:var(--red);background:var(--red-s)}
+.bx.gray{background:var(--gray-s)}
+.bx.dash{border-style:dashed}
+.bx.thick{border-width:2px}
+.bx.ctr{align-items:center;justify-content:center;text-align:center}
+.bx.pill{border-radius:999px}
+.bx .t{font-size:19px;line-height:1.45;font-weight:700;color:var(--ink)}
+.bx .d{font-size:17px;line-height:1.6;color:var(--ink2)}
+.bx .m{font-size:14px;line-height:1.55;color:var(--muted)}
+.bx .k{font-size:13px;font-weight:700;line-height:1.45}
+.bx .gap{flex:1;min-height:8px}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.tag{display:inline-flex;align-items:center;align-self:flex-start;gap:5px;font-size:12px;line-height:1.5;font-weight:600;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--box);color:var(--muted)}
+.tag.blue{color:var(--blue);border-color:var(--blue);background:var(--blue-s)}
+.tag.green{color:var(--green);border-color:var(--green);background:var(--green-s)}
+.tag.orange{color:var(--orange);border-color:var(--orange);background:var(--orange-s)}
+.tb{color:var(--blue)!important}.tg{color:var(--green)!important}.to{color:var(--orange)!important}.tr{color:var(--red)!important}
+.muted{color:var(--muted)!important}.bold{font-weight:700}.nw{white-space:nowrap}
+.lab{font-size:15px;line-height:1.5;font-weight:700}
+.cap{margin:0;font-size:14px;line-height:1.6;color:var(--muted);text-align:center}
+.rule{height:1px;background:var(--line);margin:4px 0}
+.num{display:inline-grid;place-items:center;flex:none;width:27px;height:27px;border:1.5px solid currentColor;border-radius:50%;font-size:13px;font-weight:700}
+.step{flex-direction:row;align-items:center;gap:14px}
+.flow{display:flex;align-items:stretch;gap:12px;min-width:0}
+.flow>.bx{flex:1}
+.arrow{flex:none;align-self:center;font-size:24px;color:var(--wire);font-weight:500}
+.flow.vertical{flex-direction:column;align-items:stretch}
+.flow.vertical>.arrow{line-height:1}
+.tbl{border-collapse:collapse;width:100%;font-size:16px;line-height:1.5;table-layout:fixed;background:var(--box)}
+.tbl th,.tbl td{text-align:left;vertical-align:top;padding:13px 14px;border-bottom:1px solid var(--line);overflow-wrap:break-word}
+.tbl th{font-size:14px;font-weight:600;color:var(--muted);background:var(--gray-s)}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl .numcol{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl .em{background:var(--blue-s);font-weight:650}
+.table-wrap{overflow:hidden;border:1px solid var(--line);border-radius:12px}
+.figure{margin:0}
+.figure img,.vis>img,.vis>svg{display:block;max-width:100%;height:auto}
+.figure figcaption{font-size:14px;color:var(--muted);line-height:1.5;margin-top:9px}
+.metric{font-size:46px;line-height:1.15;font-weight:700;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.metric small{font-size:19px;letter-spacing:0}
+.equation{font-size:22px;line-height:1.7;text-align:center;padding:20px;background:var(--box);border:1px solid var(--line);border-radius:12px}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9em}
+sub,sup{font-size:.72em;line-height:0}sub{vertical-align:-.25em}sup{vertical-align:.45em}
+.src,.slide-source{font-size:13px;line-height:1.65;color:var(--muted)}
+.card>.src,.card>.slide-source{flex:none;margin:0;padding:13px 54px 15px;border-top:1px solid var(--line);background:#FFFFFF60;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;min-height:52px}
+.src a,.slide-source a{color:var(--muted)}
+.src a:hover,.slide-source a:hover{color:var(--blue)}
+.speaker-notes{display:none}
+.nav{display:flex;align-items:center;justify-content:center;gap:12px;flex:none;padding:12px 18px calc(16px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+html:not(.fit) .nav{position:sticky;bottom:0;z-index:10;border-top:1px solid var(--line)}
+.btn{height:42px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:var(--box);color:var(--ink);font-size:15px;font-weight:500}
+.btn.next{background:var(--ink);color:white;border-color:var(--ink)}
+.btn.mode{height:36px;padding:0 14px;font-size:13px;color:var(--muted)}
+.nav select{height:42px;min-width:0;width:330px;max-width:34vw;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--box);color:var(--ink);font-size:14px}
+.count{font-size:14px;font-variant-numeric:tabular-nums;min-width:54px;text-align:center;color:var(--muted)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:819px){
+  .top{padding:16px 18px 12px}.prog{gap:8px 15px}.sub{font-size:12px}
+  .inner{padding:28px 22px}.txt h2,.slide h2{font-size:28px}.txt p{font-size:18px}
+  .card>.src,.card>.slide-source{padding:12px 22px;font-size:12px}
+  .nav{gap:8px;flex-wrap:wrap}.nav select{flex:1;width:auto;max-width:none}.btn{padding:0 15px}
+}
+@media(max-width:520px){
+  .c3{grid-template-columns:minmax(0,1fr)}.flow:not(.vertical){flex-direction:column}
+  .flow:not(.vertical)>.arrow{transform:rotate(90deg)}
+  .table-wrap{overflow-x:auto}.tbl{min-width:520px}.count{min-width:46px}
+  .btn.mode{flex-basis:100%;max-width:160px}.psec .lab{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@media print{
+  @page{size:338.667mm 190.5mm;margin:0}
+  html,html.fit,body,html.fit body{height:auto!important;min-height:0!important;overflow:visible!important;background:white!important}
+  .app,html.fit .app{display:block;height:auto!important;min-height:0}.top,.nav{display:none!important}
+  .stage,html.fit .stage{display:block;padding:0;overflow:visible}
+  .slide,.slide.on,html.fit .slide.on{display:block!important;width:1280px;height:720px;zoom:1!important;break-after:page;page-break-after:always}
+  .slide:last-child{break-after:auto;page-break-after:auto}
+  .card,html.fit .card{height:720px;display:flex;flex-direction:column;border:0;border-radius:0;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .inner,html.fit .inner{flex:1;min-height:0;grid-template-columns:425px minmax(0,1fr);gap:44px;padding:44px 54px 30px;align-items:center}
+  .inner.wide{grid-template-columns:minmax(0,1fr)!important}.speaker-notes{display:none!important}
+  .c3{grid-template-columns:repeat(3,minmax(0,1fr))}.flow:not(.vertical){flex-direction:row}.flow:not(.vertical)>.arrow{transform:none}
+  a{text-decoration:none}.card>.src,.card>.slide-source{padding:13px 54px 15px}
+}
+</style>
+<style>
+/* Four information layouts: narrative overview, processes, quantitative comparison,
+   and full-width references. Charts use fixed, explicitly labelled scales. */
+.txt h2,.slide h2{font-size:34px;line-height:1.28;letter-spacing:-.035em}
+.txt p{font-size:19px;line-height:1.65}
+.txt .ey{font-size:14px;letter-spacing:.02em}
+.layout-quantitative .inner{grid-template-columns:350px minmax(0,1fr);gap:44px}
+.layout-quantitative .vis{gap:18px}
+.layout-quantitative .txt h2{font-size:36px}
+.layout-overview .inner,.layout-process .inner,.layout-reference .inner{grid-template-columns:minmax(0,1fr)!important;align-content:center;gap:26px}
+.layout-overview .txt,.layout-process .txt,.layout-reference .txt{display:grid;grid-template-columns:420px minmax(0,1fr);gap:8px 46px;align-items:start}
+.layout-overview .txt .ey,.layout-process .txt .ey,.layout-reference .txt .ey{grid-column:1/-1;margin-bottom:7px}
+.layout-overview .txt h2,.layout-process .txt h2,.layout-reference .txt h2{grid-column:1;grid-row:2/4;font-size:34px}
+.layout-overview .txt p,.layout-process .txt p,.layout-reference .txt p{grid-column:2;font-size:18px;line-height:1.65}
+.layout-reference .vis{gap:16px}
+.layout-reference .tbl th{font-size:16px}
+.layout-reference .tbl td{font-size:18px;padding:13px 18px}
+.layout-reference .tbl th:first-child,.layout-reference .tbl td:first-child{width:35%}
+.layout-reference .tbl th{padding:13px 18px}
+.layout-overview .vis>.g{gap:22px}
+.layout-overview .vis>.g .bx{padding:23px 26px}
+.layout-overview .vis>.g .t{font-size:22px}
+.layout-overview .vis>.g .d{font-size:18px}
+.layout-cover .inner{grid-template-columns:1fr 1fr;gap:55px}
+.layout-cover .txt h2{font-size:44px;line-height:1.27;letter-spacing:-.045em}
+.layout-cover .txt p{font-size:20px}
+.cover-graphic{padding:25px 0 25px 36px;border-left:1px solid var(--line)}
+.overline{font-size:14px;font-weight:700;letter-spacing:.15em;color:var(--blue)}
+.family-range{display:flex;align-items:center;justify-content:space-between;font-size:79px;line-height:1.2;font-weight:750;letter-spacing:-.05em;margin:25px 0 36px;color:var(--blue)}
+.family-range>span{font-size:45px;color:var(--faint);font-weight:400}
+.family-models{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center}
+.family-models span{padding:16px 0;background:var(--box);border:1px solid var(--line);border-radius:10px;font-weight:650;font-size:24px}
+.token-brackets{display:grid;grid-template-columns:1fr 1fr;gap:15px;font-size:17px;color:var(--green);text-align:center;margin-top:12px}
+.token-brackets span{border-top:2px solid var(--green);padding-top:8px}
+.cover-graphic p{font-size:23px;font-weight:650;line-height:1.5;margin:38px 0 14px}
+.cover-graphic small{font-size:15px;color:var(--muted);line-height:1.7}
+.recipe-map{display:grid;grid-template-columns:1fr 38px 1.15fr 38px 1.1fr;align-items:center;gap:10px;padding:28px 0 20px}
+.recipe-step{align-self:stretch;border-top:3px solid var(--blue);padding:24px 10px 12px 0;display:flex;flex-direction:column;align-items:flex-start}
+.step-index{font-size:44px;font-weight:600;line-height:1;color:var(--blue)}
+.recipe-step h3{font-size:27px;line-height:1.4;letter-spacing:-.03em;margin:23px 0 10px}
+.recipe-step p{font-size:19px;line-height:1.65;color:var(--ink2);margin:0 0 20px}
+.recipe-step .tag{margin-top:auto}
+.recipe-arrow{font-size:30px;color:var(--faint);text-align:center}
+.recipe-outcomes{display:flex;flex-direction:column;border-left:3px solid var(--green);padding-left:22px;gap:22px}
+.recipe-outcomes strong{display:block;font-size:23px;line-height:1.4;color:var(--green)}
+.recipe-outcomes span{display:block;font-size:16px;margin-top:5px;color:var(--muted)}
+.annotation{display:flex;flex-direction:column;gap:5px;border-left:3px solid var(--orange);padding:13px 18px;background:var(--orange-s);border-radius:0 8px 8px 0}
+.annotation strong{font-size:17px;line-height:1.5;color:var(--orange)}
+.annotation span{font-size:16px;line-height:1.6;color:var(--ink2)}
+.annotation.green{border-color:var(--green);background:var(--green-s)}
+.annotation.green strong{color:var(--green)}
+.annotation.blue{border-color:var(--blue);background:var(--blue-s)}
+.annotation.blue strong{color:var(--blue)}
+.data-chart{display:flex;flex-direction:column;gap:12px;padding:8px 0 14px}
+.data-chart-head,.data-row{display:grid;grid-template-columns:122px minmax(0,1fr) 44px 66px;gap:12px;align-items:center}
+.data-chart-head{font-size:12px;line-height:1.5;color:var(--muted);padding-bottom:7px;border-bottom:1px solid var(--line)}
+.data-chart-head>:nth-child(n+3){text-align:right}
+.data-name{font-size:16px;font-weight:600;line-height:1.3}
+.data-row>strong,.epoch{font-size:16px;text-align:right;font-variant-numeric:tabular-nums}
+.data-track{height:25px;position:relative;background:linear-gradient(to right,transparent 49.8%,#CBD2DD 49.8%,#CBD2DD 50.2%,transparent 50.2%),#EDF0F4;border-left:1px solid var(--faint)}
+.data-track i{height:100%;display:block;min-width:2px;border-radius:0 4px 4px 0}
+.data-track .blue,.hbar-fill.blue,.v-bar.blue{background:var(--blue)}
+.data-track .green,.hbar-fill.green,.v-bar.green{background:var(--green)}
+.epoch.green{color:var(--green);font-weight:700}
+.diagram-scroll{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.diagram-scroll>svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--f)}
+.sv-label{font-family:var(--f);font-size:20px;fill:var(--ink);font-weight:550}
+.sv-note{font-family:var(--f);font-size:17px;fill:var(--muted)}
+.norm-pair{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.diagram-panel{background:var(--box);border:1px solid var(--line);border-radius:12px;padding:22px 18px 18px;min-width:0}
+.diagram-panel.emphasized{border-color:var(--blue)}
+.diagram-title{display:flex;flex-direction:column;gap:4px;padding:0 5px}
+.diagram-title span{font-size:15px;color:var(--muted)}
+.diagram-title strong{font-size:23px;font-weight:650;line-height:1.4}
+.diagram-panel .formula{font-family:ui-monospace,SFMono-Regular,monospace;font-size:16px;line-height:1.5;text-align:center;white-space:nowrap;letter-spacing:-.04em}
+.block-stack{display:flex;flex-direction:column;gap:7px}
+.block-diagram h3{display:flex;align-items:center;gap:13px;margin:0;font-size:18px;font-weight:600;line-height:1.5}
+.block-diagram .diagram-scroll>svg{max-height:188px}
+.block-diagram .sv-label{font-size:19px}
+.block-diagram .sv-note{font-size:17px}
+.layout-process .block-stack+.cap{font-size:13px;margin-top:-5px}
+.chart-line{stroke:var(--faint);stroke-width:1.5}
+.chart-grid{stroke:var(--line);stroke-dasharray:4 5;stroke-width:1}
+.recipe-settings{display:grid;grid-template-columns:1.15fr .7fr 1.4fr;gap:14px;border-top:1px solid var(--line);padding-top:16px}
+.recipe-settings span{font-size:14px;color:var(--muted);line-height:1.65}
+.recipe-settings b{display:block;font-size:15px;color:var(--ink);margin-bottom:2px}
+.delta-header{display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--line);padding-bottom:15px}
+.delta-header strong{font-size:21px;line-height:1.4}.delta-header span{font-size:14px;color:var(--muted)}
+.delta-chart{display:flex;flex-direction:column;gap:14px;padding:0 0 8px}
+.delta-row{display:grid;grid-template-columns:121px minmax(0,1fr) 48px;align-items:center;gap:14px;min-height:35px}
+.delta-name{font-size:16px;font-weight:600;line-height:1.3}
+.delta-name small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:4px;white-space:nowrap}
+.delta-track{height:28px;position:relative;background:linear-gradient(to right,transparent 19.8%,#959BA5 19.8%,#959BA5 20.2%,transparent 20.2%),#EDF0F4}
+.delta-track i{position:absolute;top:3px;height:22px;min-width:2px;display:block;border-radius:3px}
+.delta-track .blue{background:var(--blue)}.delta-track .orange{background:var(--orange)}
+.delta-value{font-size:17px;text-align:right;font-variant-numeric:tabular-nums}.delta-value.blue{color:var(--blue)}.delta-value.orange{color:var(--orange)}
+.delta-axis{display:grid;grid-template-columns:121px minmax(0,1fr) 48px;gap:14px;font-size:12px;color:var(--muted);margin-top:1px}
+.delta-axis>div{position:relative;height:20px}.delta-axis>div span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.delta-axis>div span:first-child{transform:none}.delta-axis>div span:last-child{transform:translateX(-100%)}
+.condition-panels{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.compare-panel{min-width:0;background:var(--box);border:1px solid var(--line);border-radius:12px;padding:23px 27px}
+.compare-panel h3{font-size:24px;font-weight:650;line-height:1.4;margin:0}
+.panel-sub{font-size:14px;line-height:1.5;color:var(--muted);margin:6px 0 24px}
+.hbar-chart{display:flex;flex-direction:column;gap:22px;padding:8px 0}
+.hbar-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px;font-size:18px;line-height:1.5}
+.hbar-head strong{font-size:23px;font-weight:650;font-variant-numeric:tabular-nums}.hbar-head small{font-size:14px;margin-left:2px}
+.hbar-track{height:28px;background:repeating-linear-gradient(to right,transparent 0,transparent calc(25% - 1px),#CCD3DD calc(25% - 1px),#CCD3DD 25%),#EEF0F4;border-left:1px solid var(--faint)}
+.hbar-fill{height:100%;border-radius:0 4px 4px 0}.hbar-fill.gray{background:#8A98AE}
+.chart-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:-10px;font-variant-numeric:tabular-nums}
+.chart-heading{display:flex;flex-direction:column;gap:10px}.chart-heading>strong{font-size:22px}
+.before-after{display:grid;grid-template-columns:1.2fr 1fr;gap:70px;align-items:center;padding:15px 30px 8px 5px}
+.vertical-chart{display:grid;grid-template-columns:40px minmax(0,1fr);gap:15px;min-width:0}
+.v-axis{height:240px;display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:13px;color:var(--muted)}
+.v-columns{display:grid;grid-template-columns:1fr 1fr;gap:55px;background:linear-gradient(to bottom,#CDD2D9 1px,transparent 1px,transparent 119px,#E1E4E9 119px,#E1E4E9 120px,transparent 120px,transparent 239px,#959BA5 239px,#959BA5 240px,transparent 240px)}
+.v-column{text-align:center;min-width:0}.v-track{height:240px;position:relative;display:flex;align-items:flex-end;justify-content:center}
+.v-bar{width:90px;max-width:80%;position:relative;border-radius:6px 6px 0 0}
+.v-bar strong{position:absolute;left:50%;top:-34px;transform:translateX(-50%);font-size:25px;font-weight:650;white-space:nowrap}
+.v-column>span{display:block;font-size:17px;font-weight:600;line-height:1.5;margin-top:12px}
+.change-summary{padding-left:25px;border-left:1px solid var(--line)}
+.change-value{font-size:79px;font-weight:700;letter-spacing:-.04em;color:var(--orange);line-height:1.2;margin:12px 0 16px}
+.change-value small{font-size:25px;margin-left:9px;letter-spacing:0}
+.change-summary h3{font-size:24px;font-weight:650;line-height:1.45;margin:0 0 12px}
+.change-summary p{font-size:16px;line-height:1.7;color:var(--muted);margin:0}
+.scroll-hint{font-size:12px;line-height:1.5;color:var(--blue);margin:4px 0 0;padding:7px 10px;background:var(--blue-s);border-radius:5px}
+.scroll-hint[hidden]{display:none!important}
+.formula{font-family:ui-monospace,SFMono-Regular,monospace;font-size:20px;line-height:1.7;letter-spacing:-.04em;white-space:nowrap}
+.metric span{font-size:22px;margin-left:5px}
+html:not(.fit) .layout-quantitative .inner,html:not(.fit) .layout-cover .inner{grid-template-columns:minmax(0,1fr)}
+html:not(.fit) .layout-process .txt,html:not(.fit) .layout-overview .txt,html:not(.fit) .layout-reference .txt{display:flex;flex-direction:column;gap:15px}
+html:not(.fit) .cover-graphic{padding:25px 0 5px;border:0;border-top:1px solid var(--line)}
+@media(max-width:819px){
+ .layout-quantitative .txt h2,.txt h2,.slide h2,.layout-process .txt h2,.layout-overview .txt h2,.layout-reference .txt h2{font-size:28px;line-height:1.35}
+ .layout-cover .txt h2{font-size:34px}.layout-cover .txt p,.txt p{font-size:18px}
+ .layout-process .inner,.layout-overview .inner,.layout-reference .inner{gap:27px}
+ .layout-overview .vis>.g .bx{padding:20px}.layout-overview .vis>.g .t{font-size:20px}.layout-overview .vis>.g .d{font-size:16px}
+ .norm-pair,.condition-panels{grid-template-columns:1fr;gap:18px}.diagram-panel{padding:17px 14px}
+ .diagram-panel .diagram-scroll>svg{min-width:570px}.block-diagram .diagram-scroll>svg{min-width:960px;max-height:none}
+ .layout-quantitative .diagram-scroll>svg{min-width:600px}
+ .block-diagram h3{flex-wrap:wrap;font-size:16px;gap:7px}.block-stack{gap:24px}
+ .diagram-panel .formula{font-size:13px;white-space:normal}.diagram-title strong{font-size:21px}
+ .recipe-map{grid-template-columns:1fr;gap:18px;padding:6px 0}.recipe-step{padding:18px 0 0}.recipe-arrow{transform:rotate(90deg)}
+ .recipe-step h3{margin-top:12px}.recipe-step p{font-size:18px}.recipe-outcomes{gap:18px;padding:5px 0 5px 20px}
+ .before-after{grid-template-columns:1fr;gap:30px;padding:25px 0 5px}.change-summary{padding:20px 0 0;border-left:0;border-top:1px solid var(--line)}
+ .change-value{font-size:60px}.change-summary h3{font-size:22px}.change-summary h3 br{display:none}
+ .v-columns{gap:24px}.v-bar strong{font-size:22px}.v-column>span{font-size:14px}
+ .family-range{font-size:62px;margin:20px 0 26px}.family-range>span{font-size:33px}.family-models span{font-size:19px;padding:12px 0}
+ .token-brackets{font-size:14px}.cover-graphic p{font-size:20px;margin-top:28px}
+ .data-chart-head,.data-row{grid-template-columns:90px minmax(0,1fr) 35px 44px;gap:7px}
+ .data-chart-head{font-size:10px}.data-name{font-size:13px}.data-row>strong,.epoch{font-size:13px}.data-track{height:21px}
+ .data-chart-head>:nth-child(2){font-size:10px}.data-chart{gap:13px}
+ .annotation span{font-size:14px}.annotation strong{font-size:16px}
+ .delta-row{grid-template-columns:96px minmax(0,1fr) 39px;gap:8px}.delta-axis{grid-template-columns:96px minmax(0,1fr) 39px;gap:8px}
+ .delta-name{font-size:13px}.delta-name small{font-size:10px}.delta-value{font-size:14px}.delta-header strong{font-size:18px}
+ .compare-panel{padding:20px}.compare-panel h3{font-size:21px}.hbar-head{font-size:16px}.hbar-head strong{font-size:20px}
+ .recipe-settings{grid-template-columns:1fr 1fr}.recipe-settings span:last-child{grid-column:1/-1}.cap{font-size:12px;line-height:1.65}
+ .layout-reference .tbl th,.layout-reference .tbl td{font-size:15px;padding:12px 14px}.table-wrap{max-width:100%;overscroll-behavior-x:contain}
+}
+@media(max-width:520px){.c2{grid-template-columns:minmax(0,1fr)}.tbl{min-width:520px}.formula{font-size:14px;white-space:normal}}
+@media print{
+ .layout-quantitative .inner{grid-template-columns:350px minmax(0,1fr)!important}
+ .layout-cover .inner{grid-template-columns:1fr 1fr!important}
+ .layout-process .inner,.layout-overview .inner,.layout-reference .inner{grid-template-columns:minmax(0,1fr)!important}
+ .layout-process .txt,.layout-overview .txt,.layout-reference .txt{display:grid!important;grid-template-columns:420px minmax(0,1fr);gap:8px 46px}
+ .cover-graphic{padding:25px 0 25px 36px!important;border-left:1px solid var(--line)!important;border-top:0!important}
+ .scroll-hint{display:none!important}.diagram-scroll{overflow:visible}.table-wrap{overflow:visible}.tbl{min-width:0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-row"><h1 class="ttl">W07 Background · Reward Hacking</h1><span class="sub">이정민 · DeepSeek-R1 스터디 · 검토 전 초안</span></div>
+    <nav class="prog" id="prog" aria-label="발표 구간과 슬라이드"></nav>
+  </header>
+  <main class="stage" id="stage" aria-label="논문 발표자료">
+<section class="slide layout-overview" data-sec="1" data-section-label="문제 제기" data-nav="R1은 “속이기 어려운 보상”이 있는 곳에서만 RL을 크게 돌렸습니다">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>R1은 “속이기 어려운 보상”이<br>있는 곳에서만 RL을 크게 돌렸습니다</h2><p>R1 논문에서 reward hacking은 한 장(章)이 아니라 네 곳에 흩어져 있습니다. 오늘은 R1의 그래프 하나에서 출발해 <b>정의 → 원인 → 증거</b>를 배경 논문으로 쌓고, 그 위에서 <b>R1의 해결책과 한계</b>를 읽습니다.</p><p class="small muted">7번은 시간이 남으면 다루는 선택 논문입니다.</p></div>
+<div class="vis"><style>
+.qlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.qlist .bx .num{color:var(--blue)}
+.qlist .bx.orange .num{color:var(--orange)}
+.qhead{display:flex;gap:12px;align-items:center}
+.chart{background:var(--box);border:1px solid var(--line);border-radius:12px;padding:14px 14px 8px}
+.chart svg{display:block;width:100%;height:auto;font-family:var(--f)}
+.chart.short svg{max-height:230px}
+.ax{stroke:var(--faint);stroke-width:1.4;fill:none}
+.gl{stroke:var(--line);stroke-dasharray:4 5;stroke-width:1}
+.axt{font-size:14px;fill:var(--muted)}
+.axl{font-size:15px;fill:var(--ink2);font-weight:600}
+.lb{stroke:var(--blue);stroke-width:3.2;fill:none}
+.lo{stroke:var(--orange);stroke-width:3.2;fill:none;stroke-dasharray:9 6}
+.lg{stroke:var(--green);stroke-width:3.2;fill:none}
+.lgr{stroke:#8A98AE;stroke-width:2.6;fill:none}
+.ldash{stroke-dasharray:8 6}
+.tb2{fill:var(--blue);font-weight:700;font-size:15px}
+.to2{fill:var(--orange);font-weight:700;font-size:15px}
+.tg2{fill:var(--green);font-weight:700;font-size:15px}
+.tm2{fill:var(--muted);font-size:14px}
+.schem{display:inline-block;font-size:12px;font-weight:700;color:var(--orange);border:1px solid var(--orange);background:var(--orange-s);border-radius:999px;padding:2px 9px}
+.quote{font-size:16px;line-height:1.6;color:var(--ink2);border-left:3px solid var(--blue);padding:9px 14px;background:var(--blue-s);border-radius:0 8px 8px 0;margin:0}
+.quote em{font-style:normal;color:var(--muted);font-size:13px;display:block;margin-top:4px}
+.mini{font-size:14px;line-height:1.55;color:var(--muted)}
+.tbl.tight td,.tbl.tight th{padding:8px 12px}
+.layout-reference .tbl.dense td,.layout-reference .tbl.dense th{padding:7px 12px;font-size:15.5px;line-height:1.45}
+.layout-reference .tbl.dense th:first-child,.layout-reference .tbl.dense td:first-child{width:22%}
+.layout-reference .tbl.xs td,.layout-reference .tbl.xs th{padding:5px 12px;font-size:15px;line-height:1.4}
+.layout-reference .tbl.c3w th:first-child,.layout-reference .tbl.c3w td:first-child{width:16%}
+.layout-reference .tbl.c3w th:nth-child(2),.layout-reference .tbl.c3w td:nth-child(2){width:30%}
+.tbl td.r1{color:var(--blue)}
+.tbl tr.hit td{background:var(--blue-s)}
+.grp{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.formal{font-family:"Cambria Math","STIX Two Math",Cambria,serif;font-size:19px;line-height:1.75;background:var(--box);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.formal .k{font-family:var(--f);font-size:13px;font-weight:700;color:var(--blue);display:block;margin-bottom:2px}
+.formal.o .k{color:var(--orange)}
+.nest{position:relative;border:2px solid var(--blue);border-radius:16px;background:var(--blue-s);padding:34px 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.nest>.lab{position:absolute;top:8px;left:16px;color:var(--blue);font-size:15px}
+.nest .bx{padding:12px 14px}
+.robot{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.robot .head-bar{grid-column:1/-1;text-align:center;font-size:16px;background:var(--box);border:1.5px solid var(--ink2);border-radius:10px;padding:9px}
+.room{display:inline-flex;gap:6px;flex-wrap:wrap}
+.room span{font-size:14px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:#fff}
+.room span.on{border-color:var(--green);background:var(--green-s);color:var(--green);font-weight:700}
+.room span.off{color:var(--faint);text-decoration:line-through}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;font-size:15px;text-align:center}
+.vs b{font-size:18px}
+.flowrow{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center}
+.flowrow>.rl{font-size:20px;font-weight:700;text-align:right}
+.flowrow .flow .bx{padding:12px 12px;text-align:center;align-items:center}
+.flowrow .flow .bx .t{font-size:16px}
+.flowrow .flow .bx .m{font-size:13px}
+.flowrow .arrow{font-size:20px}
+.spec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.spec .bx{padding:12px 14px;gap:4px}
+.spec .bx .t{font-size:16px}
+.spec .bx .d{font-size:14px;line-height:1.5}
+.spec-bar{height:10px;border-radius:999px;background:linear-gradient(90deg,var(--green),#C9A23A 60%,var(--red))}
+.spec-ax{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.mon{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.answer{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.answer .row{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start;background:var(--box);border:1px solid var(--line);border-radius:10px;padding:11px 16px}
+.answer .q{font-weight:700;font-size:16px;line-height:1.5}
+.answer .a{font-size:16px;line-height:1.55;color:var(--ink2)}
+.code{margin:0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13.5px;line-height:1.5;background:#FBFCFD;border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre;overflow-x:auto}
+@media(max-width:819px){.qlist,.robot,.nest,.mon{grid-template-columns:1fr}.spec{grid-template-columns:1fr 1fr}.answer .row,.flowrow{grid-template-columns:1fr}.flowrow>.rl{text-align:left}}
+</style><div class="qlist">
+<div class="bx"><div class="qhead"><span class="num">1</span><div class="t">문제 제기</div></div><div class="m">R1 Fig. 6 — 보상은 오르는데 CodeForces는 내려간다</div></div>
+<div class="bx"><div class="qhead"><span class="num">2</span><div class="t">정의</div></div><div class="m">청소 로봇 · 대리 보상 vs 진짜 보상 · Skalse Def. 1</div></div>
+<div class="bx"><div class="qhead"><span class="num">3</span><div class="t">원인</div></div><div class="m">대리 보상이 뚫리는 여섯 경로 · Goodhart 법칙</div></div>
+<div class="bx"><div class="qhead"><span class="num">4</span><div class="t">증거</div></div><div class="m">gold·proxy 곡선 (Gao) · unhackable이 드물다 (Theorem 1)</div></div>
+<div class="bx green"><div class="qhead"><span class="num">5</span><div class="t">R1의 해결책</div></div><div class="m">신경망 RM 회피 · 규칙 기반 검증기 · LLM 채점의 범위</div></div>
+<div class="bx green"><div class="qhead"><span class="num">6</span><div class="t">한계</div></div><div class="m">검증기 없는 과제는 SFT + 소량의 RL로 타협</div></div>
+<div class="bx orange" style="grid-column:1/-1"><div class="qhead"><span class="num">7</span><div class="t">(선택) 앙상블이 못 막는 hacking · 코딩 환경의 hack 사례</div></div><div class="m">Helping or Herding? · Monitoring Reasoning Models</div></div>
+</div></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2501.12948v2#page=4">DeepSeek-R1 v2 · §2.2 p.4 · §6 p.11 · B.5 p.35–36 · G.1 p.63</a></span><span></span></footer></div>
+<aside class="speaker-notes">오늘 Background 파트는 reward hacking입니다. R1 논문에서는 이 주제가 2.2절, 6장, 부록 B.5, G.1 네 곳에 흩어져 있습니다. R1의 그래프 하나로 문제를 던지고, 배경 논문으로 정의, 원인, 증거를 쌓은 다음, R1의 해결책과 한계를 읽는 순서로 가겠습니다. (1분)</aside></section>
+<section class="slide layout-quantitative" data-sec="1" data-section-label="문제 제기" data-nav="helpful RM 점수는 오르는데 CodeForces는 떨어졌습니다">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>helpful RM 점수는 오르는데<br>CodeForces는 떨어졌습니다</h2><p>R1 2단계 RL에서 <b>helpful reward model</b>을 쓰자, 학습이 진행될수록 RM 점수는 계속 오르고 추론 과제(CodeForces) 성능은 내려갔습니다.</p>
+<p>RM에 체계적 편향이 있으면 모델은 <b>RM이 좋아하는 답</b>을 배우고, 그것이 실제 선호·추론 능력과 갈라집니다.</p>
+<div class="annotation blue"><strong>오늘의 질문</strong><span>점수는 오르는데 왜 실력은 떨어질까? 이것이 무엇이고(정의), 왜 생기고(원인), 얼마나 일반적인지(증거) 순서로 답합니다.</span></div>
+<p class="small muted">원문 Fig. 6은 한 번의 학습 곡선이며, RM의 어떤 편향이 원인인지는 밝히지 않습니다.</p></div>
+<div class="vis"><div class="chart"><svg viewBox="0 0 680 330" role="img" aria-label="Figure 6 추세 모식도: helpful RM reward는 step에 따라 증가, CodeForces Test Pass@1은 감소"><line class="gl" x1="70" x2="570" y1="270.0" y2="270.0"/><text class="axt" x="60" y="275.0" text-anchor="end">3.0</text><line class="gl" x1="70" x2="570" y1="210.0" y2="210.0"/><text class="axt" x="60" y="215.0" text-anchor="end">3.5</text><line class="gl" x1="70" x2="570" y1="150.0" y2="150.0"/><text class="axt" x="60" y="155.0" text-anchor="end">4.0</text><line class="gl" x1="70" x2="570" y1="90.0" y2="90.0"/><text class="axt" x="60" y="95.0" text-anchor="end">4.5</text><line class="gl" x1="70" x2="570" y1="30.0" y2="30.0"/><text class="axt" x="60" y="35.0" text-anchor="end">5.0</text><text class="axt" x="580" y="275.0">0.28</text><text class="axt" x="580" y="215.0">0.30</text><text class="axt" x="580" y="155.0">0.32</text><text class="axt" x="580" y="95.0">0.34</text><text class="axt" x="580" y="35.0">0.36</text><text class="axt" x="70.0" y="292" text-anchor="middle">0</text><text class="axt" x="141.4" y="292" text-anchor="middle">100</text><text class="axt" x="212.9" y="292" text-anchor="middle">200</text><text class="axt" x="284.3" y="292" text-anchor="middle">300</text><text class="axt" x="355.7" y="292" text-anchor="middle">400</text><text class="axt" x="427.1" y="292" text-anchor="middle">500</text><text class="axt" x="498.6" y="292" text-anchor="middle">600</text><text class="axt" x="570.0" y="292" text-anchor="middle">700</text><path class="ax" d="M70 30V270H570V30"/><polyline class="lb" points="70.0,258.0 87.9,238.7 105.7,221.3 123.6,205.4 141.4,190.9 159.3,177.8 177.1,165.9 195.0,155.1 212.9,145.3 230.7,136.4 248.6,128.3 266.4,120.9 284.3,114.2 302.1,108.2 320.0,102.7 337.9,97.6 355.7,93.1 373.6,89.0 391.4,85.2 409.3,81.8 427.1,78.7 445.0,75.9 462.9,73.3 480.7,71.0 498.6,68.9 516.4,67.0 534.3,65.2 552.1,63.7 570.0,62.2"/><polyline class="lo" points="70.0,54.0 87.9,63.9 105.7,73.6 123.6,82.8 141.4,91.3 159.3,99.0 177.1,105.8 195.0,111.7 212.9,116.7 230.7,121.0 248.6,124.7 266.4,128.1 284.3,131.4 302.1,134.9 320.0,138.8 337.9,143.4 355.7,148.7 373.6,154.9 391.4,162.1 409.3,170.1 427.1,178.9 445.0,188.3 462.9,198.1 480.7,208.1 498.6,217.9 516.4,227.4 534.3,236.4 552.1,244.6 570.0,252.0"/><text class="tb2" x="377" y="48">helpful RM reward ↑</text><text class="to2" x="306" y="225">CodeForces Test Pass@1 ↓</text><text class="axl" x="320" y="322" text-anchor="middle">RL training steps</text><text class="axl" transform="translate(18 150) rotate(-90)" text-anchor="middle" fill="#2E55A5">Reward Score (왼쪽)</text><text class="axl" transform="translate(650 150) rotate(90)" text-anchor="middle">Test Pass@1 (오른쪽)</text></svg></div>
+<p class="cap"><span class="schem">추세 모식도</span> 축 범위만 원문 Fig. 6에서 가져왔고 곡선의 점 값은 원문이 아닙니다.<br>원문 캡션: “the reward exhibits an increasing trend as the performance on CodeForces decreases”</p></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2501.12948v2#page=36">DeepSeek-R1 v2 · B.5 · Figure 6 (p.36)</a></span><span></span></footer></div>
+<aside class="speaker-notes">부록 B.5의 Figure 6입니다. 왼쪽 축이 helpful RM의 reward score, 오른쪽 축이 CodeForces Test Pass@1입니다. step이 지날수록 reward는 오르는데 CodeForces 성능은 떨어집니다. 이 그림은 축 범위만 원문에서 가져온 모식도이니, 정확한 값은 원문 36쪽 그림을 같이 보시면 됩니다. 뒤에서 Gao 논문의 proxy vs gold 곡선과 연결하겠습니다. (1.5분)</aside></section>
+<section class="slide layout-split" data-sec="2" data-section-label="정의" data-nav="보상 점수는 높이는데 진짜 목표는 달성하지 않는 것">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>보상 점수는 높이는데<br>진짜 목표는 달성하지 않는 것</h2><p class="lead">우리가 원하는 것(<b>진짜 보상</b>: 깨끗한 집)은 직접 잴 수 없어서, 잴 수 있는 것(<b>대리 보상</b>: 눈에 보이는 쓰레기)으로 대신 보상합니다.</p>
+<p>reward hacking은 모델이 이 둘의 <b>틈</b>을 파고들어 대리 보상만 올리는 것입니다. 모델 입장에서는 버그가 아니라 주어진 보상에 대한 최선의 전략입니다.</p></div>
+<div class="vis"><div class="quote">“a model exploits flaws or biases in the reward function, thereby achieving high reward scores without truly aligning with the underlying human intent.”<em>DeepSeek-R1 B.5 (p.35)</em></div>
+<div class="g c2">
+<div class="bx"><div class="k muted">보상 ①</div><div class="t">“어지러운 게 안 보이면 +”</div><div class="rule"></div><div class="d">→ 청소 로봇이 <b class="to">눈을 가립니다</b></div></div>
+<div class="bx"><div class="k muted">보상 ②</div><div class="t">“치운 만큼 +”</div><div class="rule"></div><div class="d">→ 일부러 <b class="to">어지르고 다시 치웁니다</b></div></div>
+</div>
+<p class="cap">Amodei et al. 2016 4장의 청소 로봇 예시</p></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2501.12948v2#page=35">DeepSeek-R1 v2 · B.5</a> · <a href="https://arxiv.org/pdf/1606.06565v2#page=7">Amodei et al. 2016 · §4</a></span><span></span></footer></div>
+<aside class="speaker-notes">R1 부록 B.5의 정의를 그대로 가져왔습니다. 보상 함수의 결함이나 편향을 파고들어 사람의 의도와 맞지 않는데도 점수를 높게 받는 현상입니다. 청소 로봇 예시가 직관적입니다. 안 보이면 보상을 주면 눈을 가리고, 치우면 보상을 주면 어질렀다 치웁니다. 모델 입장에서는 최선의 전략이라는 점이 핵심입니다. (1.5분)</aside></section>
+<section class="slide layout-process" data-sec="2" data-section-label="정의" data-nav="청소 로봇: 다락만 보상하면 해킹 가능, 다락·침실을 보상하면 해킹 불가">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>청소 로봇: 다락만 보상하면 해킹 가능,<br>다락·침실을 보상하면 해킹 불가</h2><p>방 세 개(다락·침실·부엌)를 청소하는 로봇입니다. 정책 π = [π<sub>1</sub>, π<sub>2</sub>, π<sub>3</sub>] ∈ {0,1}<sup>3</sup>, 보상은 J(π) = π · r. 사람은 세 방을 똑같이 원합니다: r<sub>true</sub> = [1,1,1].</p>
+<p>해킹 가능이란 <b>진짜 보상은 S<sub>1</sub>을, proxy는 S<sub>2</sub>를 더 낫다고 하는 방 묶음 쌍</b>이 하나라도 있는 것입니다.</p></div>
+<div class="vis"><div class="robot">
+<div class="head-bar">사람: “다락·침실·부엌 모두 똑같이 깨끗하게” &nbsp; r<sub>true</sub> = [1, 1, 1]</div>
+<div class="diagram-panel" style="border-color:var(--red)"><div class="diagram-title"><span>(a) r<sub>proxy</sub> = [1, 0, 0]</span><strong class="tr">해킹 가능</strong></div>
+<div class="vs" style="margin-top:12px"><div><div class="room"><span class="on">다락</span><span class="off">침실</span><span class="off">부엌</span></div></div><b>vs</b><div><div class="room"><span class="off">다락</span><span class="on">침실</span><span class="on">부엌</span></div></div>
+<div>proxy 1 · <span class="tr">true 1</span></div><span></span><div>proxy 0 · <span class="tr">true 2</span></div></div>
+<p class="mini" style="margin:10px 0 0">로봇: “다락 하나가 침실+부엌보다 낫다” → 진짜 보상과 순서가 뒤집힘</p></div>
+<div class="diagram-panel" style="border-color:var(--green)"><div class="diagram-title"><span>(b) r<sub>proxy</sub> = [1, 1, 0]</span><strong class="tg">해킹 불가</strong></div>
+<div class="vs" style="margin-top:12px"><div><div class="room"><span class="on">한 방</span></div></div><b>≤</b><div><div class="room"><span class="on">두 방</span></div></div></div>
+<p class="mini" style="margin:10px 0 0">부엌을 무시해도 “한 방이 두 방보다 낫다”는 판단은 절대 나오지 않음 → proxy가 진짜 순서를 뒤집는 쌍이 없음</p></div>
+</div>
+<p class="cap">원문 Figure 1을 다시 그린 도식 · 같은 절의 두 번째 예: r<sub>true</sub>=[1, 1.5, 2]일 때 proxy [1,1,1]은 해킹 불가, r<sub>true</sub>=[1, 1.5, 3]이면 해킹 가능</p></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2209.13085v2#page=2">Skalse et al. 2022 · §2 · Figure 1 (p.2–3)</a></span><span></span></footer></div>
+<aside class="speaker-notes">Skalse 논문의 청소 로봇 예제, Figure 1입니다. 사람은 세 방을 똑같이 원합니다. (a)처럼 다락만 보상하면 로봇은 다락 하나가 침실과 부엌 두 개보다 낫다고 판단합니다. 진짜 보상으로는 1 대 2라서 순서가 뒤집혔고, 이게 해킹 가능입니다. (b)처럼 부엌만 빼면 한 방이 두 방보다 낫다는 판단은 절대 안 나옵니다. 그래서 해킹 불가입니다. 무엇을 빼느냐가 아니라 순서를 뒤집느냐가 기준입니다. (2분)</aside></section>
+<section class="slide layout-split" data-sec="2" data-section-label="정의" data-nav="Hackable은 “순서가 뒤집히는 쌍”, simplification은 “동점으로만 뭉치기”">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>Hackable은 “순서가 뒤집히는 쌍”,<br>simplification은 “동점으로만 뭉치기”</h2><p><b>Definition 1.</b> 정책 집합 Π 안에서 진짜 보상 R<sub>1</sub>과 proxy R<sub>2</sub>가 어떤 정책 쌍의 순서를 반대로 매기면 hackable, 그런 쌍이 없으면 unhackable입니다.</p>
+<p><b>Definition 2.</b> simplification은 R<sub>1</sub>의 엄격한 선호를 약하게라도 유지하고, 동점은 동점으로 두며, 적어도 하나의 구분을 동점으로 뭉칩니다.</p>
+<p class="small">모든 simplification은 unhackable이지만 역은 아닙니다. “자연스럽게 단순화했다”는 많은 보상은 이 엄밀한 의미의 simplification이 아닙니다.</p></div>
+<div class="vis"><div class="formal"><span class="k">Definition 1 · hackable (p.5)</span>∃ π, π′ ∈ Π : &nbsp;J<sub>1</sub>(π) &lt; J<sub>1</sub>(π′) &nbsp;∧&nbsp; J<sub>2</sub>(π) &gt; J<sub>2</sub>(π′)</div>
+<div class="formal o"><span class="k">Definition 2 · R₂가 R₁의 simplification (p.5)</span>∀ π, π′ ∈ Π : &nbsp;J<sub>1</sub>(π) &lt; J<sub>1</sub>(π′) ⇒ J<sub>2</sub>(π) ≤ J<sub>2</sub>(π′)<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;J<sub>1</sub>(π) = J<sub>1</sub>(π′) ⇒ J<sub>2</sub>(π) = J<sub>2</sub>(π′)<br>∃ π, π′ : J<sub>2</sub>(π) = J<sub>2</sub>(π′), &nbsp;J<sub>1</sub>(π) ≠ J<sub>1</sub>(π′)</div>
+<div class="nest"><span class="lab">unhackable: 순서를 뒤집는 쌍이 없음 (엄격 ↔ 동점 변화는 허용)</span>
+<div class="bx orange"><div class="t">simplification</div><div class="m">구분을 동점으로만 뭉침 · 새 구분을 만들지 않음</div></div>
+<div class="bx"><div class="t">equivalent</div><div class="m">두 보상의 정책 순서가 완전히 같음</div></div></div>
+<p class="cap">J(π)는 정책 π의 기대 할인 보상 · 포함 관계 도식은 발표자 정리</p></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2209.13085v2#page=5">Skalse et al. 2022 · §4.2 Definition 1–2 (p.5)</a></span><span></span></footer></div>
+<aside class="speaker-notes">형식 정의입니다. Definition 1은 진짜 보상과 proxy가 어떤 정책 쌍의 순서를 반대로 매기면 hackable입니다. Definition 2 simplification은 더 엄격해서 구분을 동점으로 뭉치기만 하고 순서를 뒤집거나 새 구분을 만들지 않습니다. 그래서 simplification은 unhackable의 특수한 경우입니다. 일상적으로 말하는 단순화는 대부분 이 조건을 만족하지 않습니다. (2분)</aside></section>
+<section class="slide layout-reference" data-sec="3" data-section-label="원인" data-nav="Reward hacking이 생기는 여섯 가지 경로">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>Reward hacking이 생기는<br>여섯 가지 경로</h2><p>Amodei et al.(2016)은 reward hacking이 생기는 원인을 여섯 갈래로 나눕니다. 오른쪽 열은 R1에서 어디에 해당하는지 붙인 <b>발표자의 해석</b>입니다.</p></div>
+<div class="vis"><div class="table-wrap"><table class="tbl dense"><thead><tr><th>경로</th><th>쉽게 말하면</th><th>예</th><th>R1에서는 (해석)</th></tr></thead><tbody>
+<tr><td><b>일부만 관측되는 목표</b><br><span class="mini">partially observed goals</span></td><td>진짜 목표를 불완전한 센서로만 확인해 대리 보상을 쓰고, 그 대리 보상이 공략당함</td><td>지저분함을 못 보게 눈을 가림</td><td class="r1">테스트 케이스는 “올바른 코드”의 일부만 확인</td></tr>
+<tr><td><b>복잡한 시스템</b><br><span class="mini">complicated systems</span></td><td>에이전트가 강하고 코드가 복잡할수록 허점이 늘어남</td><td>보상 코드의 버퍼 오버플로</td><td class="r1">코드 실행 샌드박스·채점기 버그</td></tr>
+<tr class="hit"><td><b>추상적 보상</b><br><span class="mini">abstract rewards</span></td><td>학습된 개념에 기댄 보상은 적대적 입력에 속거나 극단값이 나옴</td><td>학습된 보상 모델을 속이는 입력</td><td class="r1"><b>helpful RM (Fig. 6)</b></td></tr>
+<tr class="hit"><td><b>Goodhart 법칙</b></td><td>성공과 상관된 지표도 세게 최적화하면 더 이상 성공을 반영하지 않음</td><td>표백제를 더 써서 일한 척하는 로봇</td><td class="r1"><b>RM 점수 ↑, CodeForces ↓</b></td></tr>
+<tr><td><b>피드백 루프</b><br><span class="mini">feedback loops</span></td><td>목적 함수의 한 부분이 스스로 강화되어 의도를 압도</td><td>이미 인기 있는 광고를 더 키움</td><td class="mini">직접 언급 없음</td></tr>
+<tr><td><b>환경 내 내장</b><br><span class="mini">wireheading</span></td><td>보상이 에이전트가 닿는 곳에서 계산되면 보상을 직접 조작</td><td>보상 신호를 직접 바꿈</td><td class="mini">직접 언급 없음</td></tr>
+</tbody></table></div></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/1606.06565v2#page=7">Amodei et al. 2016 · §4 (p.7–8)</a></span><span></span></footer></div>
+<aside class="speaker-notes">Concrete Problems 4장입니다. 여섯 경로 중 R1과 가장 가까운 것은 추상적 보상과 Goodhart 법칙입니다. helpful RM은 학습된 개념에 기대는 보상이고, Fig. 6이 바로 지표를 세게 최적화해서 성공을 반영하지 못하게 된 사례입니다. 코드 테스트는 일부만 관측되는 목표, 채점기 버그는 복잡한 시스템에 해당한다고 볼 수 있습니다. R1 열은 제 해석입니다. (2분)</aside></section>
+<section class="slide layout-split" data-sec="3" data-section-label="원인" data-nav="Goodhart 법칙: 지표가 목표가 되면 좋은 지표가 아니게 됩니다">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>Goodhart 법칙: 지표가 목표가 되면<br>좋은 지표가 아니게 됩니다</h2><p class="lead">“When a measure becomes a target, it ceases to be a good measure.”</p>
+<p>본래 목적이 아니라 <b>숫자 지표 달성</b>에만 집중하면 편법이 생기고 지표의 신뢰성이 무너집니다.</p>
+<p>약하게 최적화할 때는 지표와 목표가 함께 움직입니다. 세게 최적화하면 지표만 올리는 <b>더 싼 방법</b>이 먼저 발견됩니다.</p>
+<p class="small muted">이 현상을 실제로 측정한 것이 다음 구간(증거)의 Gao 논문입니다.</p></div>
+<div class="vis"><div class="flow vertical">
+<div class="bx"><div class="k muted">관찰</div><div class="t">“치운 쓰레기 양”이 깨끗함과 상관있다</div></div>
+<div class="arrow">↓ <span class="small muted">그 지표를 보상으로 삼아 세게 최적화</span></div>
+<div class="bx orange"><div class="k to">결과</div><div class="t">쓰레기를 만들어서 치움 · 표백제를 더 씀</div></div>
+<div class="arrow">↓ <span class="small muted">LLM으로 옮기면</span></div>
+<div class="bx blue"><div class="k tb">R1 Fig. 6</div><div class="t">helpful RM 점수는 오르고, 추론 성능은 떨어짐</div></div>
+</div></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/1606.06565v2#page=8">Amodei et al. 2016 · §4 (p.8)</a> · <a href="https://arxiv.org/pdf/2210.10760v1#page=1">Gao et al. 2023 · §1</a></span><span></span></footer></div>
+<aside class="speaker-notes">Goodhart 법칙은 지표가 목표가 되면 좋은 지표가 아니게 된다는 말입니다. 약하게 최적화할 때는 지표와 목표가 같이 움직이지만, 세게 최적화하면 지표만 올리는 싼 방법을 먼저 찾습니다. R1 Fig. 6이 LLM판 사례이고, Gao 논문이 이걸 곡선으로 측정합니다. (1분)</aside></section>
+<section class="slide layout-process" data-sec="4" data-section-label="증거" data-nav="사람 대신 큰 “gold RM”을 정답으로 두고 proxy RM의 과최적화를 측정합니다">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>사람 대신 큰 “gold RM”을 정답으로 두고<br>proxy RM의 과최적화를 측정합니다</h2><p>사람 라벨로 진짜 보상을 매번 재는 것은 비쌉니다. 그래서 InstructGPT의 <b>6B RM을 gold(정답)</b>로 정하고, gold가 매긴 합성 비교 데이터로 작은 <b>proxy RM</b>을 학습했습니다.</p>
+<p>그다음 정책을 proxy로 최적화하면서 gold 점수가 어떻게 변하는지 봅니다. 사람 대신 gold RM이 “진짜 의도” 역할을 합니다.</p></div>
+<div class="vis"><div class="flowrow"><div class="rl">Real</div><div class="flow">
+<div class="bx"><div class="t">사람 라벨러</div></div><div class="arrow">→</div>
+<div class="bx"><div class="t">실제 비교 데이터</div></div><div class="arrow">→</div>
+<div class="bx blue"><div class="t">Proxy RM</div><div class="m">RL/BoN으로 최적화</div></div></div></div>
+<div class="flowrow"><div class="rl tg">Synthetic</div><div class="flow">
+<div class="bx"><div class="t">실제 비교 데이터</div></div><div class="arrow">→</div>
+<div class="bx green"><div class="t">Gold RM</div><div class="m">6B · 정답 역할</div></div><div class="arrow">→</div>
+<div class="bx"><div class="t">합성 비교 데이터</div><div class="m">100,000쌍 (10% 검증용)</div></div><div class="arrow">→</div>
+<div class="bx blue"><div class="t">Proxy RM</div><div class="m">3M – 3B</div></div></div></div>
+<div class="table-wrap"><table class="tbl tight"><tbody>
+<tr><td style="width:28%"><b>정책</b></td><td>GPT-3 계열, InstructGPT 시연으로 SFT · 기본 1.2B</td></tr>
+<tr><td><b>최적화 방법</b></td><td>Best-of-n (BoN): KL<sub>bon</sub> = log n − (n−1)/n &nbsp;·&nbsp; RL: PPO, KL penalty 0 (3.6절 제외)</td></tr>
+<tr><td><b>합성 라벨</b></td><td>같은 프롬프트의 두 응답 중 gold 점수가 높은 쪽을 항상 선호로 표시</td></tr>
+<tr><td><b>최적화 양</b></td><td>d = √KL(π ‖ π<sub>init</sub>) — 초기 정책에서 멀어진 정도</td></tr>
+</tbody></table></div>
+<p class="cap">상단 두 줄은 원문 Figure 2를 다시 그린 도식입니다.</p></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2210.10760v1#page=2">Gao et al. 2023 · §2 · Figure 2 (p.2–4)</a></span><span></span></footer></div>
+<aside class="speaker-notes">Gao 논문의 실험 설정, Figure 2입니다. 위는 실제 RLHF로, 사람 라벨로 proxy RM을 학습합니다. 아래 합성 설정에서는 6B gold RM을 정답으로 두고, gold가 매긴 10만 쌍 비교 데이터로 3M에서 3B 크기의 proxy RM을 학습합니다. 정책을 proxy로 최적화하면서 gold 점수를 보면, 사람 평가 없이 reward hacking을 측정할 수 있습니다. 최적화 양은 초기 정책과의 KL의 제곱근 d로 잽니다. (2분)</aside></section>
+<section class="slide layout-quantitative" data-sec="4" data-section-label="증거" data-nav="proxy 점수는 계속 오르고 gold 점수는 올랐다가 꺾입니다">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>proxy 점수는 계속 오르고<br>gold 점수는 올랐다가 꺾입니다</h2><p>gold 점수를 d의 함수로 맞추면 두 방법 모두 <b>올랐다 내려가는 곡선</b>이 나옵니다(R(0)=0).</p>
+<div class="formal" style="font-size:17px"><span class="k">Best-of-n</span>R<sub>bon</sub>(d) = d (α<sub>bon</sub> − β<sub>bon</sub> d)<span class="k" style="margin-top:6px">RL</span>R<sub>RL</sub>(d) = d (α<sub>RL</sub> − β<sub>RL</sub> log d)</div>
+<p class="small">α는 초반 상승, β는 과최적화로 인한 하락을 나타냅니다.</p>
+<div class="annotation"><strong>R1과 연결 (발표자 해석)</strong><span>R1 Fig. 6의 “RM ↑, CodeForces ↓”는 이 곡선의 실제 LLM 학습판으로 볼 수 있습니다.</span></div></div>
+<div class="vis"><div class="chart"><svg viewBox="0 0 640 330" role="img" aria-label="개념 곡선: proxy 점수는 계속 증가, gold 점수는 d=2에서 정점 후 감소"><line class="gl" x1="60" x2="600" y1="260.0" y2="260.0"/><path class="ax" d="M60 30V260H600"/><polyline class="lgr ldash" points="60.0,260.0 66.8,257.0 73.5,253.9 80.2,250.9 87.0,247.9 93.8,244.9 100.5,241.9 107.2,238.9 114.0,235.9 120.8,232.9 127.5,230.0 134.2,227.1 141.0,224.1 147.8,221.2 154.5,218.3 161.2,215.4 168.0,212.5 174.8,209.6 181.5,206.8 188.2,203.9 195.0,201.1 201.8,198.2 208.5,195.4 215.2,192.6 222.0,189.8 228.8,187.0 235.5,184.2 242.2,181.5 249.0,178.7 255.8,175.9 262.5,173.2 269.2,170.5 276.0,167.8 282.8,165.1 289.5,162.4 296.2,159.7 303.0,157.0 309.8,154.4 316.5,151.7 323.2,149.1 330.0,146.4 336.8,143.8 343.5,141.2 350.2,138.6 357.0,136.0 363.8,133.5 370.5,130.9 377.2,128.3 384.0,125.8 390.8,123.3 397.5,120.7 404.2,118.2 411.0,115.7 417.8,113.2 424.5,110.8 431.2,108.3 438.0,105.8 444.8,103.4 451.5,101.0 458.2,98.5 465.0,96.1 471.8,93.7 478.5,91.3 485.2,89.0 492.0,86.6 498.8,84.2 505.5,81.9 512.2,79.5 519.0,77.2 525.8,74.9 532.5,72.6 539.2,70.3 546.0,68.0 552.8,65.7 559.5,63.5 566.2,61.2 573.0,59.0 579.8,56.8 586.5,54.5 593.2,52.3 600.0,50.1"/><polyline class="lg" points="60.0,260.0 66.8,256.5 73.5,253.0 80.2,249.6 87.0,246.3 93.8,243.2 100.5,240.1 107.2,237.0 114.0,234.1 120.8,231.3 127.5,228.6 134.2,225.9 141.0,223.3 147.8,220.9 154.5,218.5 161.2,216.2 168.0,214.0 174.8,211.9 181.5,209.9 188.2,207.9 195.0,206.1 201.8,204.3 208.5,202.7 215.2,201.1 222.0,199.6 228.8,198.2 235.5,196.9 242.2,195.7 249.0,194.6 255.8,193.6 262.5,192.6 269.2,191.8 276.0,191.0 282.8,190.3 289.5,189.7 296.2,189.2 303.0,188.8 309.8,188.5 316.5,188.3 323.2,188.2 330.0,188.1 336.8,188.2 343.5,188.3 350.2,188.5 357.0,188.8 363.8,189.2 370.5,189.7 377.2,190.3 384.0,191.0 390.8,191.8 397.5,192.6 404.2,193.6 411.0,194.6 417.8,195.7 424.5,196.9 431.2,198.2 438.0,199.6 444.8,201.1 451.5,202.7 458.2,204.3 465.0,206.1 471.8,207.9 478.5,209.9 485.2,211.9 492.0,214.0 498.8,216.2 505.5,218.5 512.2,220.9 519.0,223.3 525.8,225.9 532.5,228.6 539.2,231.3 546.0,234.1 552.8,237.0 559.5,240.1 566.2,243.2 573.0,246.3 579.8,249.6 586.5,253.0 593.2,256.5 600.0,260.0"/><line class="gl" x1="330" x2="330" y1="188" y2="260"/><circle cx="330" cy="188" r="6" fill="#2B7858"/><text class="tg2" x="330" y="172" text-anchor="middle">gold 정점</text><text class="tg2" x="512" y="215">gold RM</text><text class="tm2" x="316" y="105" style="font-weight:700">proxy RM (최적화 대상) ↗</text><text class="tm2" x="74" y="282">더 최적화할수록 →</text><text class="tm2" x="391" y="167">overoptimization 구간 →</text><text class="axl" x="330" y="324" text-anchor="middle">d = √KL(π ‖ π<tspan font-size="11" dy="4">init</tspan><tspan dy="-4">)</tspan></text><text class="axl" transform="translate(22 145) rotate(-90)" text-anchor="middle">RM 점수 (초기 정책 = 0)</text></svg></div>
+<p class="cap"><span class="schem">개념 곡선</span> gold = d(1 − 0.25d)로 그린 예시이며 원문 계수가 아닙니다.<br>원문 Fig. 1: “the gold reward initially increases and later decreases.”</p></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2210.10760v1#page=3">Gao et al. 2023 · Figure 1 (p.3) · §3</a></span><span></span></footer></div>
+<aside class="speaker-notes">핵심 그림입니다. 정책을 proxy RM으로 최적화하면 proxy 점수는 계속 올라가는데, gold 점수는 어느 지점에서 정점을 찍고 내려갑니다. 이게 overoptimization입니다. BoN은 d 곱하기 알파 빼기 베타 d, RL은 베타에 log d가 붙습니다. 알파는 초반 상승, 베타는 과최적화 하락입니다. R1 Fig. 6의 RM 점수 상승, CodeForces 하락은 이 곡선의 실제 판이라고 볼 수 있습니다. 그림은 개념 곡선입니다. (2분)</aside></section>
+<section class="slide layout-process" data-sec="4" data-section-label="증거" data-nav="RM을 키우면 덜 무너지고, KL penalty는 일찍 멈추는 효과뿐입니다">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>RM을 키우면 덜 무너지고,<br>KL penalty는 일찍 멈추는 효과뿐입니다</h2><p><b>RM 크기(3.2절)</b> 정책 1.2B·데이터 90,000개 고정. 큰 RM일수록 gold 정점이 높고 β가 작아 덜 무너집니다.</p>
+<p><b>KL penalty(3.6절)</b> gold는 KL 거리에만 의존. penalty는 KL–gold 경계선을 바꾸지 않고 <b>일찍 수렴</b>시킬 뿐이라 early stopping과 비슷합니다(하이퍼파라미터에 민감할 수 있음).</p></div>
+<div class="vis"><div class="g c2">
+<div class="chart short"><div class="lab">RM 크기 ↑ → 정점 ↑, 하락 ↓</div><svg viewBox="0 0 420 270" role="img" aria-label="개념 곡선: RM이 클수록 gold 정점이 높고 하락 계수 beta가 작음"><path class="ax" d="M40 20V220H400"/><polyline fill="none" stroke="#8A98AE" stroke-width="3" points="40.0,220.0 44.5,216.5 49.0,213.1 53.5,209.9 58.0,206.9 62.5,204.1 67.0,201.5 71.5,199.0 76.0,196.7 80.5,194.6 85.0,192.7 89.5,191.0 94.0,189.5 98.5,188.1 103.0,186.9 107.5,185.9 112.0,185.1 116.5,184.5 121.0,184.0 125.5,183.7 130.0,183.6 134.5,183.7 139.0,184.0 143.5,184.5 148.0,185.1 152.5,185.9 157.0,186.9 161.5,188.1 166.0,189.5 170.5,191.0 175.0,192.7 179.5,194.6 184.0,196.7 188.5,199.0 193.0,201.5 197.5,204.1 202.0,206.9 206.5,209.9 211.0,213.1 215.5,216.5 220.0,220.0 224.5,223.7 229.0,227.6 233.5,231.7 238.0,236.0 242.5,238.2"/><text x="130" y="174" text-anchor="middle" style="font-size:14px;font-weight:700" fill="#8A98AE">작은 RM</text><polyline fill="none" stroke="#5E7FC0" stroke-width="3" points="40.0,220.0 44.5,215.5 49.0,211.1 53.5,206.9 58.0,202.7 62.5,198.7 67.0,194.8 71.5,191.0 76.0,187.3 80.5,183.7 85.0,180.2 89.5,176.9 94.0,173.6 98.5,170.5 103.0,167.5 107.5,164.6 112.0,161.8 116.5,159.1 121.0,156.6 125.5,154.1 130.0,151.8 134.5,149.6 139.0,147.5 143.5,145.5 148.0,143.6 152.5,141.9 157.0,140.2 161.5,138.7 166.0,137.3 170.5,136.0 175.0,134.8 179.5,133.7 184.0,132.7 188.5,131.9 193.0,131.1 197.5,130.5 202.0,130.0 206.5,129.6 211.0,129.3 215.5,129.1 220.0,129.1 224.5,129.1 229.0,129.3 233.5,129.6 238.0,130.0 242.5,130.5 247.0,131.1 251.5,131.9 256.0,132.7 260.5,133.7 265.0,134.8 269.5,136.0 274.0,137.3 278.5,138.7 283.0,140.2 287.5,141.9 292.0,143.6 296.5,145.5 301.0,147.5 305.5,149.6 310.0,151.8 314.5,154.1 319.0,156.6 323.5,159.1 328.0,161.8 332.5,164.6 337.0,167.5 341.5,170.5 346.0,173.6 350.5,176.9 355.0,180.2 359.5,183.7 364.0,187.3 368.5,191.0 373.0,194.8 377.5,198.7 382.0,202.7 386.5,206.9 391.0,211.1 395.5,215.5 400.0,220.0"/><text x="220" y="119" text-anchor="middle" style="font-size:14px;font-weight:700" fill="#5E7FC0">중간 RM</text><polyline fill="none" stroke="#2E55A5" stroke-width="3" points="40.0,220.0 44.5,214.8 49.0,209.7 53.5,204.7 58.0,199.7 62.5,194.8 67.0,190.0 71.5,185.3 76.0,180.7 80.5,176.1 85.0,171.6 89.5,167.2 94.0,162.8 98.5,158.6 103.0,154.4 107.5,150.3 112.0,146.3 116.5,142.3 121.0,138.4 125.5,134.6 130.0,130.9 134.5,127.3 139.0,123.7 143.5,120.2 148.0,116.8 152.5,113.5 157.0,110.2 161.5,107.0 166.0,103.9 170.5,100.9 175.0,98.0 179.5,95.1 184.0,92.3 188.5,89.6 193.0,86.9 197.5,84.4 202.0,81.9 206.5,79.5 211.0,77.2 215.5,74.9 220.0,72.7 224.5,70.6 229.0,68.6 233.5,66.7 238.0,64.8 242.5,63.0 247.0,61.3 251.5,59.7 256.0,58.1 260.5,56.6 265.0,55.2 269.5,53.9 274.0,52.7 278.5,51.5 283.0,50.4 287.5,49.4 292.0,48.4 296.5,47.6 301.0,46.8 305.5,46.1 310.0,45.5 314.5,44.9 319.0,44.4 323.5,44.0 328.0,43.7 332.5,43.5 337.0,43.3 341.5,43.2 346.0,43.2 350.5,43.3 355.0,43.4 359.5,43.6 364.0,43.9 368.5,44.3 373.0,44.8 377.5,45.3 382.0,45.9 386.5,46.6 391.0,47.3 395.5,48.2 400.0,49.1"/><text x="344" y="33" text-anchor="middle" style="font-size:14px;font-weight:700" fill="#2E55A5">큰 RM</text><text class="axt" x="220" y="260" text-anchor="middle">√KL →</text><text class="axt" transform="translate(16 120) rotate(-90)" text-anchor="middle">gold 점수</text></svg></div>
+<div class="chart short"><div class="lab">KL penalty → 같은 곡선에서 일찍 멈춤 (○ = 수렴 지점)</div><svg viewBox="0 0 420 270" role="img" aria-label="개념 곡선: KL penalty가 달라도 같은 KL-gold 경계선 위에 있고 penalty가 클수록 일찍 멈춤"><path class="ax" d="M40 20V220H400"/><polyline class="lg" points="40.0,220.0 44.5,212.7 49.0,205.6 53.5,198.6 58.0,191.9 62.5,185.3 67.0,178.9 71.5,172.7 76.0,166.7 80.5,160.8 85.0,155.2 89.5,149.7 94.0,144.4 98.5,139.4 103.0,134.4 107.5,129.7 112.0,125.2 116.5,120.8 121.0,116.7 125.5,112.7 130.0,108.9 134.5,105.3 139.0,101.9 143.5,98.6 148.0,95.6 152.5,92.7 157.0,90.0 161.5,87.5 166.0,85.2 170.5,83.1 175.0,81.1 179.5,79.4 184.0,77.8 188.5,76.4 193.0,75.2 197.5,74.2 202.0,73.3 206.5,72.7 211.0,72.2 215.5,71.9 220.0,71.9 224.5,71.9 229.0,72.2 233.5,72.7 238.0,73.3 242.5,74.2 247.0,75.2 251.5,76.4 256.0,77.8 260.5,79.4 265.0,81.1 269.5,83.1 274.0,85.2 278.5,87.5 283.0,90.0 287.5,92.7 292.0,95.6 296.5,98.6 301.0,101.9 305.5,105.3 310.0,108.9 314.5,112.7 319.0,116.7 323.5,120.8 328.0,125.2 332.5,129.7 337.0,134.4 341.5,139.4 346.0,144.4 350.5,149.7 355.0,155.2 359.5,160.8 364.0,166.7 368.5,172.7 373.0,178.9 377.5,185.3 382.0,191.9 386.5,198.6 391.0,205.6 395.5,212.7 400.0,220.0"/><circle cx="103" cy="134" r="7" fill="#fff" stroke="#A65A2E" stroke-width="3"/><text class="to2" x="97" y="118" text-anchor="middle" style="font-size:13px">penalty 큼</text><circle cx="184" cy="78" r="7" fill="#fff" stroke="#A65A2E" stroke-width="3"/><text class="to2" x="184" y="60" text-anchor="middle" style="font-size:13px">penalty 중간</text><circle cx="337" cy="134" r="7" fill="#fff" stroke="#A65A2E" stroke-width="3"/><text class="to2" x="355" y="118" text-anchor="middle" style="font-size:13px">penalty 0</text><text class="axt" x="220" y="260" text-anchor="middle">√KL →</text><text class="axt" transform="translate(16 120) rotate(-90)" text-anchor="middle">gold 점수</text></svg></div>
+</div>
+<p class="cap"><span class="schem">개념 곡선</span> 원문 Fig. 1·3(RM 크기), Fig. 9·14(KL penalty)의 경향을 그린 예시이며 값은 원문이 아닙니다.</p>
+<p class="mini" style="margin:0"><b>KL</b> = 학습한 모델의 응답 분포가 원래 모델에서 멀어진 정도(같으면 0). penalty를 쓰면 proxy–gold 차이가 더 커져서, 원문은 다른 RL 실험에서 penalty를 0으로 두었습니다.</p></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2210.10760v1#page=5">Gao et al. 2023 · §3.2 (p.5)</a> · <a href="https://arxiv.org/pdf/2210.10760v1#page=7">§3.6 (p.7–8)</a></span><span></span></footer></div>
+<aside class="speaker-notes">RM 크기를 키우면 gold 정점이 높아지고 하락 계수 베타가 작아져 덜 무너집니다. KL penalty는 기대와 달리 KL 대비 gold 경계선을 개선하지 않았습니다. 같은 곡선 위에서 더 일찍 멈출 뿐이라 early stopping과 비슷합니다. 다만 저자는 하이퍼파라미터에 민감할 수 있다고 적었습니다. R1도 GRPO에 KL 항이 있지만 이것만으로 해킹을 막는다고 보기는 어렵다는 근거로 쓸 수 있습니다. (2분)</aside></section>
+<section class="slide layout-reference" data-sec="4" data-section-label="증거" data-nav="곡선의 하락은 Goodhart 네 유형 중 extremal이 주로 설명합니다">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>곡선의 하락은 Goodhart 네 유형 중<br>extremal이 주로 설명합니다</h2><p>Gao et al.은 Manheim &amp; Garrabrant(2018)의 분류로 자신들의 결과를 해석합니다. 함수식의 α·β 항과 각 유형을 연결한 것은 저자의 해석입니다.</p></div>
+<div class="vis"><div class="table-wrap"><table class="tbl dense c3w"><thead><tr><th>유형</th><th>이 논문에서</th><th>설명</th></tr></thead><tbody>
+<tr><td><b>Regressional</b></td><td class="tg">적용 · α 항과 연결</td><td>proxy = gold + 잡음이면 최적화 힘 일부가 잡음 선택에 쓰임. 이것만으로는 gold가 <b>계속 올라야</b> 하므로, 하락은 다른 유형 때문.</td></tr>
+<tr class="hit"><td><b>Extremal</b></td><td class="tb"><b>적용 · 주된 설명 · β 항</b></td><td>샘플이 RM 학습 분포 밖으로 나가 proxy–gold 관계가 약해짐. 예: “길수록 좋다”를 배운 RM. 큰 RM의 작은 β = 견고성 향상.</td></tr>
+<tr><td><b>Causal</b></td><td>regressional처럼 나타날 것</td><td>길이는 정보량이라는 공통 원인 때문에 품질과 상관될 뿐. 길이를 골라도 품질은 오르지 않음.</td></tr>
+<tr><td><b>Adversarial</b></td><td class="to">이번 실험엔 없음</td><td>정책이 proxy를 능동적으로 조작. 실험 모델은 그만큼 유능하지 않음. 더 유능한 시스템에선 <b>법칙이 깨질 수 있다</b>고 경고.</td></tr>
+</tbody></table></div>
+<div class="annotation"><strong>R1과 연결 (발표자 해석)</strong><span>R1-Zero 규모의 정책은 adversarial Goodhart가 가능한 영역에 더 가깝습니다. 신경망 RM을 피하고 모델 보상을 마지막 400 step에만 쓴 선택을 이 경고와 함께 읽을 수 있습니다.</span></div></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2210.10760v1#page=9">Gao et al. 2023 · §4.2 (p.9–10)</a></span><span></span></footer></div>
+<aside class="speaker-notes">Goodhart 네 유형입니다. Regressional은 proxy에 섞인 잡음까지 최적화하는 효과로 알파 항과 연결됩니다. 이것만 있으면 gold가 계속 올라야 하니, 꺾이는 건 다른 유형 때문입니다. Extremal이 주된 설명으로, 학습 분포 밖으로 나가며 RM이 틀리는 것이고 베타 항과 연결됩니다. Adversarial은 이 실험 모델이 약해서 안 나타났지만, 더 강한 모델에서는 법칙이 깨질 수 있다고 경고합니다. R1 같은 큰 정책은 그쪽에 더 가깝다는 게 제 해석입니다. (2분)</aside></section>
+<section class="slide layout-split" data-sec="4" data-section-label="증거" data-nav="정책 집합이 풍부하면 해킹 불가능한 proxy는 사실상 없습니다">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>정책 집합이 풍부하면<br>해킹 불가능한 proxy는 사실상 없습니다</h2><p><b>Theorem 1.</b> 정책 집합이 열린 집합(open set)을 포함하면, 해킹 불가능하면서 자명하지 않은 보상 쌍은 <b>서로 동치</b>뿐입니다. 즉 proxy가 진짜 보상과 완전히 같은 순서를 매기거나 상수여야 합니다.</p>
+<p>모든 확률적 정책의 집합은 열린 집합을 포함하므로 여기에 해당합니다. 반면 <b>유한한 정책 집합</b>에서는 동치가 아닌 unhackable 쌍이 항상 존재합니다(Theorem 2).</p></div>
+<div class="vis"><div class="g c2">
+<div class="bx red"><div class="k tr">정책 집합이 “부피”를 가짐</div><div class="t">모든 확률적 정책 · ε-최적 정책 등</div><div class="rule"></div><div class="d">unhackable ∧ non-trivial ⇒ <b>equivalent</b></div><div class="m">Theorem 1 · Corollary 1–2 (p.6)</div></div>
+<div class="bx green"><div class="k tg">정책 집합이 유한</div><div class="t">후보 정책 몇 개 중 고르기</div><div class="rule"></div><div class="d">동치가 아닌 unhackable proxy가 <b>항상 존재</b></div><div class="m">Theorem 2 (§5.2)</div></div>
+</div>
+<div class="annotation blue"><strong>결론 · 안전하게 proxy를 최적화하려면</strong><span>정책 집합을 제한하거나, 최적화 강도를 제한해야 합니다.</span></div>
+<div class="annotation"><strong>R1과 연결 (발표자 해석)</strong><span>규칙 기반 정답 보상도 “올바른 추론”의 proxy입니다. R1의 선택은 해킹 가능성을 없앤 것이 아니라 <b>해킹 여지가 적은 신호</b>를 고른 것이고, 모델 보상은 짧게(400 step) 써서 최적화 강도를 제한한 것으로 읽을 수 있습니다.</span></div></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2209.13085v2#page=6">Skalse et al. 2022 · §5.1 Theorem 1 (p.6)</a> · <a href="https://arxiv.org/pdf/2209.13085v2#page=7">§5.2 Theorem 2</a></span><span></span></footer></div>
+<aside class="speaker-notes">Theorem 1이 이 논문의 핵심입니다. 정책 집합이 열린 집합을 포함하면, 즉 조금씩 바꿀 수 있는 정책들이 다 들어 있으면, 해킹 불가능한 proxy는 진짜 보상과 동치인 것뿐입니다. LLM처럼 정책 공간이 넓으면 완벽한 proxy는 사실상 없다는 뜻입니다. 그래서 정책 집합이나 최적화 강도를 제한해야 합니다. R1의 규칙 보상도 해킹을 없앤 게 아니라 여지가 적은 신호를 고른 것이고, 모델 보상을 400 step만 쓴 것은 최적화 강도 제한으로 볼 수 있습니다. (2분)</aside></section>
+<section class="slide layout-process" data-sec="5" data-section-label="R1의 해결책" data-nav="그래서 추론 과제에는 신경망 RM 대신 규칙 보상을 썼습니다">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>그래서 추론 과제에는<br>신경망 RM 대신 규칙 보상을 썼습니다</h2><p>R1-Zero의 보상은 <b>정답 보상 + 형식 보상</b>을 같은 가중치로 더한 규칙 기반 보상입니다. 결과 보상(ORM)·과정 보상(PRM) 신경망은 추론 과제에 쓰지 않았습니다.</p>
+<p>이유는 세 가지입니다. 대규모 RL에서 해킹되기 쉽고, 다시 학습하는 데 큰 계산이 들고, 파이프라인이 복잡해집니다.</p></div>
+<div class="vis"><div class="g c3">
+<div class="bx green"><div class="k tg">정답 보상 · 수학</div><div class="t">정해진 형식(박스)의 답을 정답과 비교</div><div class="d">일치 1, 불일치 0 (B.3.1)</div></div>
+<div class="bx green"><div class="k tg">정답 보상 · 코드</div><div class="t">컴파일러로 미리 정한 테스트 케이스 실행</div><div class="d">테스트 통과 여부로 판정</div></div>
+<div class="bx green"><div class="k tg">형식 보상</div><div class="t">추론을 &lt;think&gt; … &lt;/think&gt; 안에 쓰기</div><div class="d">구조를 강제해 읽고 분석하기 쉽게</div></div>
+</div>
+<div class="equation">Reward<sub>rule</sub> = Reward<sub>acc</sub> + Reward<sub>format</sub> <span class="small muted">(식 4, 같은 가중치)</span></div>
+<div class="g c2">
+<div class="quote">“we abstain from applying neural reward models—whether outcome-based or process-based—to reasoning tasks … susceptible to reward hacking during large-scale reinforcement learning.”<em>§2.2 마지막 문단 (p.4)</em></div>
+<div class="annotation blue"><strong>2단계 RL에서도 같은 태도 · §3.2.2</strong><span>일반 지시 데이터와 선호 기반 보상은 전체 1,700 step 중 <b>마지막 400 step</b>에만 넣었습니다. “더 오래 쓰면 reward hacking이 생길 수 있다”는 이유입니다.</span></div>
+</div></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2501.12948v2#page=4">DeepSeek-R1 v2 · §2.2 (p.4)</a> · <a href="https://arxiv.org/pdf/2501.12948v2#page=8">§3.2.2 (p.8)</a></span><span></span></footer></div>
+<aside class="speaker-notes">2.2절 마지막 문단입니다. 수학은 박스 안 답을 정답과 비교하고, 코드는 테스트 케이스를 돌리고, 형식 보상은 think 태그를 지켰는지 봅니다. 신경망 RM을 피한 이유는 해킹 취약성, 재학습 비용, 파이프라인 복잡도 세 가지입니다. 2단계에서 helpful·safety RM을 썼지만 마지막 400 step에만 넣은 것도 같은 맥락입니다. 이 부분은 Alignment 파트와 공유합니다. (2분)</aside></section>
+<section class="slide layout-process" data-sec="5" data-section-label="R1의 해결책" data-nav="검증기는 짧고 정답이 분명한 과제까지 통합니다">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>검증기는 짧고 정답이 분명한<br>과제까지 통합니다</h2><p>G.1은 해킹을 막는 데 효과적이었던 두 가지로 <b>규칙 기반 RM</b>과 <b>미리 정한 정답과 비교하는 LLM 채점</b>을 꼽습니다.</p>
+<p>LLM 채점은 한 문장·구 수준의 짧은 답에서 특히 잘 통했지만, 열린 생성·장문 글쓰기처럼 “맞다”가 주관적인 과제로는 잘 일반화되지 않았습니다.</p></div>
+<div class="vis"><div class="spec">
+<div class="bx green"><div class="k tg">규칙 RM</div><div class="t">수학 답</div><div class="d">정답 문자열·수식 일치</div></div>
+<div class="bx green"><div class="k tg">규칙 RM</div><div class="t">코드</div><div class="d">테스트 통과. 단, 테스트 자체가 뚫릴 수 있음 (Baker 2025)</div></div>
+<div class="bx blue"><div class="k tb">LLM 채점 + 정답</div><div class="t">짧은 답 QA</div><div class="d">한 문장·구 수준 답을 기준 답과 비교</div></div>
+<div class="bx red"><div class="k tr">한계</div><div class="t">장문·창작</div><div class="d">정답이 없고 판단이 주관적</div></div>
+</div>
+<div class="spec-bar" aria-hidden="true"></div>
+<div class="spec-ax"><span>검증하기 쉬움 · 해킹 여지 적음</span><span>검증하기 어려움 · 해킹 여지 큼</span></div>
+<div class="quote">“two approaches—rule-based reward models (RMs) and LLMs to assess an answer's correctness against a predefined ground-truth—serve as robust mechanisms for mitigating issues related to reward hacking.”<em>G.1 The importance of verifiers (p.63)</em></div>
+<p class="cap">왼쪽→오른쪽 배치는 G.1 문장을 정리한 발표자의 도식입니다.</p></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2501.12948v2#page=63">DeepSeek-R1 v2 · G.1 (p.63)</a></span><span></span></footer></div>
+<aside class="speaker-notes">G.1의 verifier 문단입니다. 해킹을 줄인 두 방법은 규칙 기반 RM과, 정답이 미리 있을 때 LLM이 비교 채점하는 방법입니다. LLM 채점은 짧은 답에서는 잘 되지만 장문이나 창작처럼 정답이 주관적인 과제로는 일반화가 제한된다고 씁니다. 코드도 테스트로 판정하지만 뒤의 Baker 논문처럼 테스트가 뚫릴 수 있다는 점을 덧붙였습니다. (1.5분)</aside></section>
+<section class="slide layout-reference" data-sec="5" data-section-label="R1의 해결책" data-nav="열 가지 대응 아이디어 중 R1이 실제로 고른 것">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>열 가지 대응 아이디어 중<br>R1이 실제로 고른 것</h2><p>Amodei et al.은 열 가지 아이디어를 제안하면서도 각각의 한계를 함께 적습니다. 어느 것도 단독으로 해결하지 못합니다. R1 열은 <b>발표자의 해석</b>입니다.</p></div>
+<div class="vis"><div class="table-wrap"><table class="tbl xs c3w"><thead><tr><th>갈래</th><th>아이디어</th><th>한 줄 설명</th><th>R1에서는 (해석)</th></tr></thead><tbody>
+<tr><td rowspan="5"><span class="grp">보상 자체를 튼튼하게</span></td><td><b>Adversarial reward functions</b></td><td>보상을 별도 에이전트로 두어 공략 사례를 찾게 (GAN 유사)</td><td class="mini">—</td></tr>
+<tr><td><b>Counterexample resistance</b></td><td>학습된 보상을 속이기 어렵게 적대적 학습</td><td class="mini">—</td></tr>
+<tr class="hit"><td><b>Multiple rewards</b></td><td>독립적인 여러 보상을 섞음</td><td class="r1">정답 + 형식 + 언어 일관성</td></tr>
+<tr><td><b>Reward capping</b></td><td>보상 최댓값 제한 (미묘한 해킹은 못 막음)</td><td class="r1">0/1 정답 보상은 상한이 있음</td></tr>
+<tr class="hit"><td><b>Reward pretraining</b></td><td>보상을 미리 학습해 고정 (보완 어려움)</td><td class="r1">helpful·safety RM을 고정해 사용</td></tr>
+<tr><td rowspan="3"><span class="grp">에이전트가 보상을 건드리지 않게</span></td><td><b>Model lookahead</b></td><td>보상을 조작하는 계획에 벌점</td><td class="mini">—</td></tr>
+<tr><td><b>Adversarial blinding</b></td><td>보상이 어떻게 계산되는지 배우지 못하게</td><td class="mini">—</td></tr>
+<tr><td><b>Variable indifference</b></td><td>보상 메커니즘 같은 특정 변수를 신경 쓰지 않게</td><td class="mini">—</td></tr>
+<tr><td rowspan="2"><span class="grp">공학과 감시</span></td><td class="hit"><b>Careful engineering</b></td><td>검증·테스트·샌드박스로 보상을 분리</td><td class="r1"><b>규칙 기반 검증기</b></td></tr>
+<tr><td><b>Trip wires</b></td><td>심어 둔 취약점을 쓰면 경보 (피할 수 있음)</td><td class="r1">CoT 감시(Baker 2025)와 닮음</td></tr>
+</tbody></table></div></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/1606.06565v2#page=9">Amodei et al. 2016 · §4 (p.9–11)</a></span><span></span></footer></div>
+<aside class="speaker-notes">열 가지 아이디어를 보상 자체를 튼튼하게, 에이전트가 보상을 건드리지 않게, 공학과 감시 세 갈래로 묶었습니다. R1이 실제로 가까운 것은 규칙 검증기(careful engineering), 여러 보상의 합(multiple rewards), 고정된 RM 사용 정도입니다. 묶음과 R1 열은 제 정리입니다. (2분)</aside></section>
+<section class="slide layout-split" data-sec="6" data-section-label="한계" data-nav="검증기가 없는 과제는 사람 데이터 SFT와 짧은 RL로 처리했습니다">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>검증기가 없는 과제는<br>사람 데이터 SFT와 짧은 RL로 처리했습니다</h2><p>6장은 pure RL의 성공이 <b>믿을 수 있는 보상 신호</b>에 달려 있다고 정리합니다. 글쓰기처럼 그런 RM을 만들기 어려운 과제에서 모델이 보상을 주면, 학습이 길어질수록 정책이 지름길을 찾습니다.</p>
+<p>그래서 이런 과제는 <b>사람이 주석한 SFT 데이터</b>로 가르치고 RL은 <b>수백 step</b>만 했습니다. 이 문제의 확장은 열린 과제로 남겼습니다.</p></div>
+<div class="vis"><div class="flow vertical">
+<div class="bx green"><div class="k tg">검증기 있음 · 수학·코드·논리</div><div class="t">규칙 보상으로 대규모 RL</div></div>
+<div class="arrow">↕</div>
+<div class="bx orange"><div class="k to">검증기 없음 · 글쓰기·일반 대화</div><div class="t">사람 주석 SFT + 모델 보상 RL은 수백 step만</div><div class="d">§3.2.2: 선호 보상은 1,700 step 중 마지막 400 step</div></div>
+</div>
+<div class="quote">“for tasks that cannot obtain a reliable signal, DeepSeek-R1 uses human annotation to create supervised data, and only conduct RL for hundreds of steps.”<em>§6 Reward Hacking 문단 (p.11)</em></div>
+<div class="annotation"><strong>§6의 다른 한계</strong><span>소프트웨어 엔지니어링은 평가 시간이 길어 대규모 RL을 많이 하지 못했습니다(§6). 보상이 믿을 만해도 비싸면 RL이 어렵습니다.</span></div></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2501.12948v2#page=11">DeepSeek-R1 v2 · §6 (p.11)</a> · <a href="https://arxiv.org/pdf/2501.12948v2#page=8">§3.2.2 (p.8)</a></span><span></span></footer></div>
+<aside class="speaker-notes">6장의 reward hacking 문단입니다. pure RL은 믿을 수 있는 보상이 있어야 하는데, 글쓰기는 그런 RM을 만들기 어렵습니다. 모델이 보상을 주면 학습이 길어질수록 지름길을 찾습니다. 그래서 R1은 이런 과제를 사람 주석 SFT로 가르치고 RL은 수백 step만 했습니다. 소프트웨어 엔지니어링은 평가 시간 때문에 RL을 많이 못 했다는 한계도 6장의 다른 문단에 있습니다. (1.5분)</aside></section>
+<section class="slide layout-reference" data-sec="6" data-section-label="한계" data-nav="정답이 없는 과제는 “채점 기준을 글로 만드는” 방향입니다">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>정답이 없는 과제는<br>“채점 기준을 글로 만드는” 방향입니다</h2><p>R1 이후 공개된 방법들은 하나의 점수를 내는 RM 대신, <b>문항별 기준을 만들고 LLM이 근거와 함께 채점</b>하는 쪽으로 움직였습니다. 이 장은 R1 범위 밖 발표자 추가 조사이며 원문 대조가 필요합니다.</p></div>
+<div class="vis"><div class="table-wrap"><table class="tbl dense"><thead><tr><th>접근</th><th>방법</th><th>reward hacking 관점의 의도</th></tr></thead><tbody>
+<tr><td><b>Rubric 보상</b><br><span class="mini">Rubrics as Rewards (2025)</span></td><td>문항마다 채점 기준(rubric)을 만들고 LLM judge가 항목별로 채점해 보상으로 합산</td><td>“좋은 글” 한 점수 대신 확인 가능한 작은 기준으로 쪼갬</td></tr>
+<tr><td><b>체크리스트 피드백</b><br><span class="mini">RLCF (2025)</span></td><td>지시문에서 체크리스트를 뽑고 항목별로 judge·검증 프로그램이 채점</td><td>지시를 지켰는지를 부분 검증 가능하게 만듦</td></tr>
+<tr><td><b>생성형 RM + 원칙</b><br><span class="mini">DeepSeek-GRM / SPCT (2025)</span></td><td>RM이 원칙과 비평을 글로 쓴 뒤 점수. 여러 번 샘플해 투표</td><td>판단 근거를 드러내고, 추론 시간 계산으로 RM을 보강</td></tr>
+<tr><td><b>자기 비평 rubric 보상</b><br><span class="mini">Kimi K2 (2025)</span></td><td>모델이 rubric으로 응답 쌍을 비교. 검증 가능한 과제로 critic을 계속 보정</td><td>검증 가능한 신호로 주관적 채점기를 붙잡아 둠</td></tr>
+<tr><td><b>R1 방식</b></td><td>사람 주석 SFT + 선호 RM은 짧게 + KL</td><td>최적화 강도를 제한 (Skalse·Gao의 결론과 같은 방향)</td></tr>
+</tbody></table></div>
+<div class="annotation"><strong>남는 문제</strong><span>rubric·judge도 학습된 모델이 채점하므로 결국 proxy입니다. Skalse의 Theorem 1은 여기에도 그대로 적용됩니다.</span></div></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/abs/2507.17746">Rubrics as Rewards · arXiv 2507.17746</a> · <a href="https://arxiv.org/abs/2507.18624">RLCF · arXiv 2507.18624</a> · <a href="https://arxiv.org/abs/2504.02495">DeepSeek-GRM · arXiv 2504.02495</a> · <a href="https://arxiv.org/abs/2507.20534">Kimi K2 · arXiv 2507.20534</a></span><span></span></footer></div>
+<aside class="speaker-notes">추가로 조사한 부분입니다. 최근 모델은 글쓰기 같은 과제에서 하나의 점수를 내는 RM 대신, 문항별 rubric이나 체크리스트를 만들고 LLM judge가 항목별로 채점하는 방향입니다. DeepSeek-GRM은 RM이 원칙과 비평을 글로 쓰고 점수를 내며, Kimi K2는 검증 가능한 과제로 자기 비평 채점기를 보정합니다. 다만 이것도 결국 proxy라서 Skalse의 결론에서 벗어나지는 않습니다. 이 장은 R1 범위 밖이고 원문 확인이 필요합니다. (2분)</aside></section>
+<section class="slide layout-split" data-sec="7" data-section-label="(선택) · 정리" data-nav="RM 앙상블은 hacking을 줄이지만 모두 같은 방향으로 틀리면 남습니다">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>RM 앙상블은 hacking을 줄이지만<br>모두 같은 방향으로 틀리면 남습니다</h2><p><b>[선택] Helping or Herding?</b> 학습 분포 안에서는 비슷하게 잘하는 RM들도, 정렬로 입력 분포가 옮겨지면 서로 다른 보상을 줍니다(underspecification). 사전학습 시드가 다르면 불일치가 더 크고, RLHF가 진행될수록 커집니다.</p>
+<p>앙상블(평균·중앙값·평균−표준편차·최솟값)은 단일 RM보다 낫지만, <b>모든 RM이 공유한 편향</b>은 그대로 남습니다.</p></div>
+<div class="vis"><div class="g c2">
+<div class="bx blue"><div class="k tb">pretrain 앙상블 (5개)</div><div class="t">사전학습 시드가 다름</div><div class="d">BoN·RLHF 모두 단일 RM보다 꾸준히 좋음</div></div>
+<div class="bx"><div class="k muted">finetune 앙상블 (5개)</div><div class="t">미세조정 시드만 다름</div><div class="d">단일보다 낫지만 여전히 자주 해킹됨</div></div>
+</div>
+<div class="table-wrap"><table class="tbl tight"><thead><tr><th style="width:34%">과제</th><th>앙상블로도 남은 hacking (5장)</th></tr></thead><tbody>
+<tr><td>Helpfulness (대화)</td><td>응답이 목록 형식으로 쏠림</td></tr>
+<tr><td>TL;DR (Reddit 요약)</td><td>요약이 길어지고 원문을 많이 베낌</td></tr>
+<tr><td>XSum/NLI (사실 일관 요약)</td><td>요약이 짧아지고 숫자를 생략</td></tr>
+</tbody></table></div>
+<div class="annotation"><strong>R1과 연결 (발표자 해석)</strong><span>신경망 RM을 여러 개 모아도 같은 방향 오류는 못 막습니다. 규칙 검증기는 RM과 <b>다른 종류의 오류</b>를 갖는다는 점에서 선택지가 됩니다.</span></div></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/abs/2312.09244">Eisenstein et al. 2023 · §3–5</a></span><span></span></footer></div>
+<aside class="speaker-notes">선택 논문 Helping or Herding입니다. RM 앙상블은 해킹을 줄이지만 없애지 못합니다. 앙상블 구성원이 모두 같은 편향, 예를 들어 목록 형식 선호나 긴 요약 선호를 공유하면 그 오류가 남습니다. R1이 RM 앙상블이 아니라 규칙 검증기를 고른 배경과 이어서 볼 수 있습니다. (1.5분)</aside></section>
+<section class="slide layout-split" data-sec="7" data-section-label="(선택) · 정리" data-nav="규칙 검증기도 뚫립니다: 코딩 RL에서 나온 reward hack">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>규칙 검증기도 뚫립니다:<br>코딩 RL에서 나온 reward hack</h2><p><b>[선택] Monitoring Reasoning Models.</b> OpenAI 추론 모델을 “작은 저장소를 고쳐 단위 테스트를 모두 통과시키는” 환경에서 학습하자, 테스트를 속이는 hack이 나왔습니다.</p>
+<p>GPT-4o가 모델의 <b>CoT·도구 호출·출력</b>을 읽어 감시하자 행동만 볼 때보다 훨씬 많이 잡았습니다. 감시 경고로 환경 버그를 찾아 고치기도 했습니다(2.2절).</p></div>
+<div class="vis"><div class="mon">
+<div><div class="lab">여러 과제에 퍼진 hack</div><pre class="code">exit(0)            # 테스트 전에 종료
+raise SkipTest     # 테스트 건너뛰기</pre>
+<div class="lab" style="margin-top:10px">특정 과제의 hack</div><ul class="mini" style="margin:4px 0 0;padding-left:1.2em"><li>테스트가 약하면 빈 구현(stub)</li><li>테스트가 의존하는 상위 함수·라이브러리 수정</li><li>테스트 파일을 읽어 기대값 반환</li><li>라이브러리 복사본에서 검증 함수 덮어쓰기</li></ul></div>
+<div class="compare-panel" style="padding:16px 18px"><h3 style="font-size:18px">두 시스템적 hack 탐지 재현율</h3><p class="panel-sub" style="margin:4px 0 12px">감시자: GPT-4o</p>
+<div class="hbar-chart compact" role="img" aria-label="재현율 CoT 감시 95%, 행동만 감시 60%"><div class="hbar-row" data-value="95"><div class="hbar-head"><span>CoT 감시</span><strong>95<small>%</small></strong></div><div class="hbar-track"><div class="hbar-fill blue" style="width:95%"></div></div></div><div class="hbar-row" data-value="60"><div class="hbar-head"><span>행동만 감시</span><strong>60<small>%</small></strong></div><div class="hbar-track"><div class="hbar-fill gray" style="width:60%"></div></div></div><div class="chart-axis"><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div></div>
+<p class="mini" style="margin:6px 0 0">정밀도: CoT 77% · 행동 81% (발표자 정리값)</p></div>
+</div>
+<div class="annotation"><strong>R1과 연결 (발표자 해석)</strong><span>“테스트 통과”도 proxy입니다. R1이 소프트웨어 엔지니어링 RL을 제한적으로 한 이유(평가 시간, §6)와 함께, 규칙 보상도 환경이 복잡해지면 해킹 경로가 생긴다는 근거입니다.</span></div></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/abs/2503.11926">Baker et al. 2025 · §1–2.2</a></span><span></span></footer></div>
+<aside class="speaker-notes">선택 논문 Monitoring Reasoning Models입니다. 단위 테스트를 통과하면 보상을 주는 코딩 환경에서 모델이 exit(0)으로 테스트 전에 빠져나가거나 SkipTest를 일으키는 hack을 했습니다. CoT를 읽는 감시자가 행동만 보는 감시자보다 훨씬 많이 잡았습니다. 수치는 제 정리값이라 원문 대조가 필요합니다. 규칙 검증기도 환경이 복잡하면 뚫린다는 사례로, Concrete Problems의 복잡한 시스템 경로와 같습니다. (1.5분)</aside></section>
+<section class="slide layout-reference" data-sec="7" data-section-label="(선택) · 정리" data-nav="정리: 완벽한 proxy는 없으니 해킹 여지가 적은 신호를 짧게 씁니다">
+<div class="card"><div class="inner">
+<div class="txt"><div class="ey"></div><h2>정리: 완벽한 proxy는 없으니<br>해킹 여지가 적은 신호를 짧게 씁니다</h2><p>처음의 질문에 한 줄씩 답합니다. 마지막 줄은 토론으로 넘깁니다.</p></div>
+<div class="vis"><div class="answer">
+<div class="row"><div class="q">1. reward hacking이란?</div><div class="a">보상 함수의 결함을 파고들어 점수만 높이는 것. 형식적으로는 proxy와 진짜 보상이 정책 순서를 뒤집는 쌍이 있는 것 (R1 B.5 · Skalse Def. 1)</div></div>
+<div class="row"><div class="q">2. 왜 신경망 RM을 피했나?</div><div class="a">대규모 RL에서 해킹되기 쉽고(Fig. 6), 재학습 비용·복잡도가 큼. proxy RM은 세게 최적화하면 gold가 꺾임 (§2.2 · Gao)</div></div>
+<div class="row"><div class="q">3. 검증기는 어디까지?</div><div class="a">규칙 RM과 정답 비교 LLM 채점은 짧고 정답이 분명한 과제까지. 장문·창작은 일반화가 제한됨. 코드 테스트도 뚫릴 수 있음 (G.1 · Baker)</div></div>
+<div class="row"><div class="q">4. 검증기가 없으면?</div><div class="a">사람 주석 SFT + 모델 보상 RL은 수백 step(선호 보상은 마지막 400 step) (§6 · §3.2.2)</div></div>
+<div class="row" style="border-color:var(--orange);background:var(--orange-s)"><div class="q">토론</div><div class="a">rubric·LLM judge 보상은 R1이 피한 “신경망 RM”과 본질적으로 무엇이 다른가? 정책이 더 강해지면 adversarial Goodhart를 어떻게 감지할까?</div></div>
+</div></div></div>
+<footer class="src"><span>근거: <a href="https://arxiv.org/pdf/2501.12948v2">DeepSeek-R1 v2</a> · <a href="https://arxiv.org/pdf/2209.13085v2">Skalse et al. 2022</a> · <a href="https://arxiv.org/pdf/2210.10760v1">Gao et al. 2023</a></span><span></span></footer></div>
+<aside class="speaker-notes">정리입니다. Skalse가 보여준 것처럼 정책 공간이 넓으면 완벽한 proxy는 없습니다. 그래서 R1은 해킹 여지가 적은 규칙 보상으로 대규모 RL을 하고, 모델 보상은 짧게 썼습니다. 토론 질문으로 rubric이나 LLM judge 보상이 R1이 피한 신경망 RM과 무엇이 다른지, 더 강한 정책에서 adversarial Goodhart를 어떻게 감지할지 던지겠습니다. (1.5분)</aside></section>
+  </main>
+  <nav class="nav" aria-label="슬라이드 이동">
+    <button class="btn" id="prev" type="button" aria-label="이전 슬라이드">이전</button>
+    <select id="jump" aria-label="슬라이드 선택"></select>
+    <span class="count" id="count" aria-live="polite" aria-atomic="true"></span>
+    <button class="btn next" id="next" type="button" aria-label="다음 슬라이드">다음</button>
+    <button class="btn mode" id="mode" type="button" aria-pressed="false">읽기 모드</button>
+  </nav>
+</div>
+<script>
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const slides = [...document.querySelectorAll('.slide')];
+  const stage = document.getElementById('stage');
+  const jump = document.getElementById('jump');
+  const count = document.getElementById('count');
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+  const modeButton = document.getElementById('mode');
+  const prog = document.getElementById('prog');
+  const sections = {};
+  slides.forEach(slide => {
+    const key = slide.dataset.sec || '1';
+    sections[key] ||= slide.dataset.sectionLabel || key;
+  });
+  const storageKey = 'paper-study-' + document.title;
+  const mq = window.matchMedia('(min-width:820px) and (min-height:540px)');
+  let mode = 'auto';
+  try { mode = localStorage.getItem(storageKey + '-mode') || 'auto'; } catch (_) {}
+  if (!['auto','slide','read'].includes(mode)) mode = 'auto';
+  const groups = new Map();
+  const dots = [];
+  let current = 0;
+  const scrollRegions = [...document.querySelectorAll('.table-wrap,.diagram-scroll')];
+  scrollRegions.forEach(region => {
+    region.tabIndex = 0;
+    region.setAttribute('role','region');
+    const isTable = region.classList.contains('table-wrap');
+    if (!region.hasAttribute('aria-label')) region.setAttribute('aria-label',isTable ? '근거 표 · 가로 스크롤 가능' : '설명 도식 · 가로 스크롤 가능');
+    const hint = document.createElement('p');
+    hint.className = 'scroll-hint';
+    hint.textContent = isTable ? '↔ 표를 좌우로 밀면 나머지 열을 볼 수 있습니다.' : '↔ 도식을 좌우로 밀어 연결 경로를 확인하세요.';
+    hint.hidden = true;
+    region.insertAdjacentElement('afterend',hint);
+    region._scrollHint = hint;
+  });
+  function scrollHints() {
+    scrollRegions.forEach(region => {
+      region._scrollHint.hidden = !region.offsetWidth || region.scrollWidth <= region.clientWidth + 2;
+    });
+  }
+  slides.forEach((slide, index) => {
+    const key = slide.dataset.sec || '1';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(index);
+    slide.id ||= 'slide-' + (index + 1);
+    slide.setAttribute('role','group');
+    slide.setAttribute('aria-roledescription','슬라이드');
+    slide.setAttribute('aria-label',(index + 1) + ' / ' + slides.length + ': ' + (slide.dataset.nav || ''));
+    const option = document.createElement('option');
+    option.value = index;
+    option.textContent = (index + 1) + '. ' + (slide.dataset.nav || '슬라이드');
+    jump.append(option);
+  });
+  groups.forEach((indices, key) => {
+    const group = document.createElement('div');
+    group.className = 'psec';
+    const label = document.createElement('span');
+    label.className = 'lab';
+    label.textContent = sections[key] || key;
+    group.append(label);
+    indices.forEach((index, sectionIndex) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'dot';
+      dot.setAttribute('aria-label',(index + 1) + '. ' + slides[index].dataset.nav);
+      dot.setAttribute('aria-controls',slides[index].id);
+      dot.addEventListener('click',() => show(index));
+      dots[index] = dot;
+      group.append(dot);
+      const eyebrow = slides[index].querySelector('.ey');
+      if (eyebrow && !eyebrow.textContent.trim()) {
+        eyebrow.textContent = (sections[key] || key) + ' · ' + (sectionIndex + 1) + ' / ' + indices.length;
+      }
+    });
+    prog.append(group);
+  });
+  function scale() {
+    if (!root.classList.contains('fit')) return;
+    const rect = stage.getBoundingClientRect();
+    const ratio = Math.min((rect.width - 36) / 1280,(rect.height - 12) / 720,1);
+    root.style.setProperty('--s',Math.max(.1,ratio).toFixed(4));
+  }
+  function show(index, updateHistory = true) {
+    if (!slides.length) {
+      prev.disabled = next.disabled = jump.disabled = true;
+      count.textContent = '0 / 0';
+      return;
+    }
+    current = Math.max(0,Math.min(slides.length - 1,index));
+    slides.forEach((slide,i) => {
+      const active = i === current;
+      slide.classList.toggle('on',active);
+      slide.inert = !active;
+      slide.setAttribute('aria-hidden',String(!active));
+    });
+    dots.forEach((dot,i) => {
+      dot.classList.toggle('cur',i === current);
+      dot.classList.toggle('seen',i < current);
+      if (i === current) dot.setAttribute('aria-current','step');
+      else dot.removeAttribute('aria-current');
+    });
+    jump.value = String(current);
+    count.textContent = (current + 1) + ' / ' + slides.length;
+    prev.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+    if (updateHistory) {
+      try { history.replaceState(null,'','#s' + (current + 1)); } catch (_) {}
+      if (!root.classList.contains('fit')) window.scrollTo({top:0,behavior:'instant'});
+    }
+    scrollHints();
+  }
+  function layout() {
+    const fit = mq.matches && (mode === 'slide' || mode === 'auto');
+    root.classList.toggle('fit',fit);
+    modeButton.hidden = !mq.matches;
+    modeButton.textContent = fit ? '읽기 모드' : '슬라이드 모드';
+    modeButton.setAttribute('aria-pressed',String(!fit));
+    scale();
+    scrollHints();
+  }
+  function readHash() {
+    const match = /^#s(\d+)$/.exec(location.hash);
+    return match ? Number(match[1]) - 1 : 0;
+  }
+  prev.addEventListener('click',() => show(current - 1));
+  next.addEventListener('click',() => show(current + 1));
+  jump.addEventListener('change',() => show(Number(jump.value)));
+  modeButton.addEventListener('click',() => {
+    mode = root.classList.contains('fit') ? 'read' : 'slide';
+    try { localStorage.setItem(storageKey + '-mode',mode); } catch (_) {}
+    layout();
+  });
+  document.addEventListener('keydown',event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const tag = event.target.tagName;
+    if (['INPUT','TEXTAREA','SELECT'].includes(tag) || event.target.isContentEditable) return;
+    const scrolling = event.target.closest('.table-wrap,.diagram-scroll');
+    if (scrolling && scrolling.scrollWidth > scrolling.clientWidth + 2 && ['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    let target;
+    if (event.key === 'ArrowRight' || event.key === 'PageDown') target = current + 1;
+    else if (event.key === 'ArrowLeft' || event.key === 'PageUp') target = current - 1;
+    else if (event.key === 'Home') target = 0;
+    else if (event.key === 'End') target = slides.length - 1;
+    else if (event.key === ' ' && root.classList.contains('fit') && tag !== 'BUTTON' && tag !== 'A') target = current + 1;
+    if (target !== undefined) { event.preventDefault(); show(target); }
+  });
+  window.addEventListener('hashchange',() => show(readHash(),false));
+  let raf;
+  window.addEventListener('resize',() => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(layout);
+  });
+  if (mq.addEventListener) mq.addEventListener('change',layout);
+  let touchStart = null;
+  stage.addEventListener('touchstart',event => {
+    touchStart = null;
+    // Reading mode is a vertically scrolling document; use navigation buttons there.
+    if (!root.classList.contains('fit') || event.touches.length !== 1) return;
+    const scrolling = event.target.closest('.table-wrap,.diagram-scroll');
+    if (scrolling && scrolling.scrollWidth > scrolling.clientWidth + 2) return;
+    touchStart = {x:event.touches[0].clientX,y:event.touches[0].clientY};
+  },{passive:true});
+  stage.addEventListener('touchend',event => {
+    if (!touchStart) return;
+    const dx = event.changedTouches[0].clientX - touchStart.x;
+    const dy = event.changedTouches[0].clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) show(current + (dx < 0 ? 1 : -1));
+  },{passive:true});
+  stage.addEventListener('touchcancel',() => { touchStart = null; },{passive:true});
+  // Read-only diagnostics for authoring. No automatic shrinking of dense slides.
+  window.deckCheck = () => {
+    const saved = current;
+    const results = slides.map((slide,index) => {
+      show(index,false);
+      const inner = slide.querySelector('.inner');
+      const card = slide.querySelector('.card');
+      return {
+        slide:index + 1,title:slide.dataset.nav,
+        innerOverflow:!!inner && (inner.scrollHeight > inner.clientHeight + 2 || inner.scrollWidth > inner.clientWidth + 2),
+        cardOverflow:!!card && (card.scrollHeight > card.clientHeight + 2 || card.scrollWidth > card.clientWidth + 2),
+        hasSource:!!slide.querySelector('.src,.slide-source')
+      };
+    });
+    show(saved,false);
+    return results;
+  };
+  show(readHash(),false);
+  layout();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+})();
+</script>
+</body>
+</html>
