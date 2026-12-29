@@ -27,6 +27,15 @@
   - **함께 읽을 자료와 범위:** [W08 개념 경로 §4](../../background/w08.md#flash-changes) → SWA/GA의 [Longformer §3–§3.1](https://arxiv.org/abs/2004.05150v2), sink의 [gpt-oss model card §2.2](https://arxiv.org/pdf/2508.10925v1), student rollout distillation의 [On-Policy Distillation §2–§3](https://arxiv.org/pdf/2306.13649v3). 각각 Flash가 본문에서 직접 인용한 배경이며, MOPD 자체는 Flash의 조합이다.
   - **원문에서 읽을 부분:** [MiMo-V2-Flash §2.1–§2.3, Fig. 2, 식 (1)–(4), §4.1·§4.4 식 (5)–(9), §4.6, §5.1–§5.2](https://arxiv.org/pdf/2601.02780v2).
 
+## 발표자료
+
+- 파트별 원본(`slides/`, 받은 그대로):
+  - Architecture & Pre-training · 김현우: [슬라이드](slides/mimo-architecture.html)
+  - Data & Synthesis · 김대규: 받는 중
+  - Post-training · 송용우: [슬라이드](slides/mimo-post-training.html)
+  - Alignment & RL · 김민제: [슬라이드](slides/mimo-rl.html)
+  - Background · 김민선: 받는 중
+
 ## 팀별 분석
 
 ### Architecture & Pre-training
