@@ -25,6 +25,15 @@
   - **함께 읽을 자료와 범위:** [W07 개념 경로 §3–§4](../../background/w07.md#rl-system)에서 system 분해와 distillation target을 먼저 그리고, R1의 Supplementary B.1·F–F.1·§6으로 돌아간다.
   - **원문에서 읽을 부분:** [DeepSeek-R1 Supplementary B.1 Fig. 5, F–F.1, §6](https://arxiv.org/pdf/2501.12948v2).
 
+## 발표자료
+
+- 파트별 원본(`slides/`, 받은 그대로):
+  - Architecture & Pre-training · 우성현: [슬라이드](slides/deepseek-r1-architecture-pretraining.html)
+  - Data & Synthesis · 정호찬: [슬라이드](slides/deepseek-r1-data-synthesis.html)
+  - Post-training · 정지원: [슬라이드](slides/deepseek-r1-post-training.html)
+  - Alignment & RL · 강민우: 받는 중
+  - Background · 이정민: [Reward Hacking](slides/reward-hacking-background.html)
+
 ## 팀별 분석
 
 ### Architecture & Pre-training
