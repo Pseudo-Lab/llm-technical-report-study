@@ -32,8 +32,8 @@
 - 파트별 원본(`slides/`, 받은 그대로):
   - Architecture & Pre-training · 김현우: [슬라이드](slides/mimo-architecture.html)
   - Data & Synthesis · 김대규: 받는 중
-  - Post-training · 송용우: 받는 중
-  - Alignment & RL · 김민제: 받는 중
+  - Post-training · 송용우: [슬라이드](slides/mimo-post-training.html)
+  - Alignment & RL · 김민제: [슬라이드](slides/mimo-rl.html)
   - Background · 김민선: 받는 중
 
 ## 팀별 분석
