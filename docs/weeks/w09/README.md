@@ -27,6 +27,10 @@
   - **함께 읽을 자료와 범위:** [W09 개념 경로 §3–§4](../../background/w09.md#thinking-agent) → V3.2 §3.2.1–§3.2.3. solution 함수가 tool call·논리 계산만 수행하고 DB에 직접 접근할 수 없다는 제약, 그리고 §4.3의 난도와 transfer를 각각 표시한다.
   - **원문에서 읽을 부분:** [DeepSeek-V3.2 §3.2.1–§3.2.3, Fig. 4, Table 1, Appendix B Tables 6–8, §4.3 Fig. 5, §4.4 Fig. 6](https://arxiv.org/pdf/2512.02556v1).
 
+## 발표자료
+
+- 전체 · 김현우: [DeepSeek-V3.2 — 이번에 바뀐 것: DSA와 후학습](slides/deepseek-v32.html)
+
 ## 팀별 분석
 
 ### Architecture & Pre-training
