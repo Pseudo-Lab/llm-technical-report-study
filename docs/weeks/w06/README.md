@@ -31,8 +31,8 @@
   - Architecture & Pre-training · 경민: 받는 중
   - Data & Synthesis · 대규: 받는 중
   - Post-training · 용우: [슬라이드](slides/deepseek-v3-post-training.html)
-  - Alignment & RL · 민제: 받는 중
-  - Background · 민서: 받는 중
+  - Alignment & RL · 김민제: [Reward Model에서 Self-Rewarding까지](slides/deepseek-v3-rl.html) · [학습 인프라와 DualPipe](slides/deepseek-v3-training-infra.html)
+  - Background · 김민선: 받는 중
 
 ## 팀별 분석
 
